@@ -1,0 +1,12 @@
+/build*/
+/out/
+/.vs/
+/.vscode/
+CMakeUserPresets.json
+
+# EMVA header: fetched by cmake/FetchGenTLHeader.cmake, not redistributed.
+/third_party/genicam/
+
+__pycache__/
+.pytest_cache/
+.venv/
