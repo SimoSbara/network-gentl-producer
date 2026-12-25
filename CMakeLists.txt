@@ -79,6 +79,14 @@ if(WIN32)
   target_sources(rgbd_gentl_producer PRIVATE src/gentl/producer.def)
   target_compile_definitions(rgbd_gentl_producer PRIVATE
     GCTLI_NO_DECLSPEC_STATEMENTS WIN32_LEAN_AND_MEAN NOMINMAX)
+else()
+  # Same policy as on Windows: a closed list of exports.
+  # nodelete: Library::instance() is never destroyed, so the .cti stays mapped
+  # after dlclose instead of leaking it at every load.
+  set(version_script "${CMAKE_CURRENT_SOURCE_DIR}/src/gentl/producer.map")
+  target_link_options(rgbd_gentl_producer PRIVATE
+    "-Wl,--version-script=${version_script}" -Wl,--no-undefined-version -Wl,-z,nodelete)
+  set_target_properties(rgbd_gentl_producer PROPERTIES LINK_DEPENDS "${version_script}")
 endif()
 
 if(RGBD_BUILD_TESTS)

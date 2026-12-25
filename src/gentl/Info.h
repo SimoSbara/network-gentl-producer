@@ -80,7 +80,7 @@ private:
 
 // Same protocol for the functions returning only an ID string.
 inline void writeId(const std::string& value, char* buffer, std::size_t* size) {
-    GenTL::INFO_DATATYPE type;
+    GenTL::INFO_DATATYPE type = GenTL::INFO_DATATYPE_UNKNOWN;
     InfoOut(&type, buffer, size).string(value);
 }
 

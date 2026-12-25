@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: Apache-2.0
+   Linux counterpart of producer.def: only the GenTL C interface is exported. */
+{
+  global: GC*; TL*; IF*; Dev*; DS*; Event*;
+  local: *;
+};
