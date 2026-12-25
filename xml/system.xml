@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Register addresses: src/gentl/SystemModule.cpp -->
+<RegisterDescription ModelName="Producer_System" VendorName="RgbdGenTL" ToolTip="System module" StandardNameSpace="None" SchemaMajorVersion="1" SchemaMinorVersion="1" SchemaSubMinorVersion="0" MajorVersion="1" MinorVersion="0" SubMinorVersion="0" ProductGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F0A01" VersionGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F1A01" xmlns="http://www.genicam.org/GenApi/Version_1_1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.genicam.org/GenApi/Version_1_1 http://www.genicam.org/GenApi/GenApiSchema_Version_1_1.xsd">
+  <Category Name="Root" NameSpace="Standard">
+    <Visibility>Beginner</Visibility>
+    <pFeature>SystemInformation</pFeature>
+    <pFeature>InterfaceEnumeration</pFeature>
+  </Category>
+  <Category Name="SystemInformation" NameSpace="Standard">
+    <DisplayName>System Information</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pFeature>TLID</pFeature>
+    <pFeature>TLVendorName</pFeature>
+    <pFeature>TLModelName</pFeature>
+    <pFeature>TLVersion</pFeature>
+    <pFeature>TLFileName</pFeature>
+    <pFeature>TLDisplayName</pFeature>
+    <pFeature>TLPath</pFeature>
+    <pFeature>TLType</pFeature>
+    <pFeature>GenTLVersionMajor</pFeature>
+    <pFeature>GenTLVersionMinor</pFeature>
+    <pFeature>GenTLSFNCVersionMajor</pFeature>
+    <pFeature>GenTLSFNCVersionMinor</pFeature>
+  </Category>
+  <Category Name="InterfaceEnumeration" NameSpace="Standard">
+    <DisplayName>Interface Enumeration</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pFeature>InterfaceUpdateList</pFeature>
+    <pFeature>InterfaceSelector</pFeature>
+    <pFeature>InterfaceID</pFeature>
+    <pFeature>InterfaceDisplayName</pFeature>
+  </Category>
+  <StringReg Name="TLID" NameSpace="Standard">
+    <ToolTip>Unique identifier of the GenTL Producer.</ToolTip>
+    <DisplayName>TL ID</DisplayName>
+    <Visibility>Expert</Visibility>
+    <Address>0x100</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>TLPort</pPort>
+  </StringReg>
+  <StringReg Name="TLVendorName" NameSpace="Standard">
+    <ToolTip>Name of the GenTL Producer vendor.</ToolTip>
+    <DisplayName>TL Vendor Name</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x140</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>TLPort</pPort>
+  </StringReg>
+  <StringReg Name="TLModelName" NameSpace="Standard">
+    <ToolTip>Name of the GenTL Producer.</ToolTip>
+    <DisplayName>TL Model Name</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x180</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>TLPort</pPort>
+  </StringReg>
+  <StringReg Name="TLVersion" NameSpace="Standard">
+    <ToolTip>Version of the GenTL Producer.</ToolTip>
+    <DisplayName>TL Version</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x1C0</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>TLPort</pPort>
+  </StringReg>
+  <StringReg Name="TLFileName" NameSpace="Standard">
+    <ToolTip>File name of the GenTL Producer.</ToolTip>
+    <DisplayName>TL File Name</DisplayName>
+    <Visibility>Expert</Visibility>
+    <Address>0x200</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>TLPort</pPort>
+  </StringReg>
+  <StringReg Name="TLDisplayName" NameSpace="Standard">
+    <ToolTip>User readable name of the GenTL Producer.</ToolTip>
+    <DisplayName>TL Display Name</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x240</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>TLPort</pPort>
+  </StringReg>
+  <StringReg Name="TLPath" NameSpace="Standard">
+    <ToolTip>Full path of the GenTL Producer.</ToolTip>
+    <DisplayName>TL Path</DisplayName>
+    <Visibility>Expert</Visibility>
+    <Address>0x400</Address>
+    <Length>1024</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>TLPort</pPort>
+  </StringReg>
+  <Enumeration Name="TLType" NameSpace="Standard">
+    <ToolTip>Transport layer type of the GenTL Producer.</ToolTip>
+    <DisplayName>TL Type</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="Custom" NameSpace="Standard">
+      <Value>6</Value>
+    </EnumEntry>
+    <Value>6</Value>
+  </Enumeration>
+  <Integer Name="GenTLVersionMajor" NameSpace="Standard">
+    <ToolTip>Major version of the supported GenTL specification.</ToolTip>
+    <DisplayName>GenTL Version Major</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>1</Value>
+  </Integer>
+  <Integer Name="GenTLVersionMinor" NameSpace="Standard">
+    <ToolTip>Minor version of the supported GenTL specification.</ToolTip>
+    <DisplayName>GenTL Version Minor</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>6</Value>
+  </Integer>
+  <Integer Name="GenTLSFNCVersionMajor" NameSpace="Standard">
+    <ToolTip>Major version of the supported GenTL SFNC.</ToolTip>
+    <DisplayName>GenTL SFNC Version Major</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>1</Value>
+  </Integer>
+  <Integer Name="GenTLSFNCVersionMinor" NameSpace="Standard">
+    <ToolTip>Minor version of the supported GenTL SFNC.</ToolTip>
+    <DisplayName>GenTL SFNC Version Minor</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>2</Value>
+  </Integer>
+  <Command Name="InterfaceUpdateList" NameSpace="Standard">
+    <ToolTip>Updates the internal interface list.</ToolTip>
+    <DisplayName>Interface Update List</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pValue>InterfaceUpdateListReg</pValue>
+    <CommandValue>1</CommandValue>
+  </Command>
+  <IntReg Name="InterfaceUpdateListReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1000</Address>
+    <Length>4</Length>
+    <AccessMode>RW</AccessMode>
+    <pPort>TLPort</pPort>
+    <Cachable>NoCache</Cachable>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <Integer Name="InterfaceSelector" NameSpace="Standard">
+    <ToolTip>Selects an interface.</ToolTip>
+    <DisplayName>Interface Selector</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pValue>InterfaceSelectorReg</pValue>
+    <Min>0</Min>
+    <pMax>InterfaceSelectorMaxReg</pMax>
+    <Inc>1</Inc>
+    <pSelected>InterfaceID</pSelected>
+    <pSelected>InterfaceDisplayName</pSelected>
+  </Integer>
+  <IntReg Name="InterfaceSelectorReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1004</Address>
+    <Length>4</Length>
+    <AccessMode>RW</AccessMode>
+    <pPort>TLPort</pPort>
+    <Cachable>NoCache</Cachable>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <IntReg Name="InterfaceSelectorMaxReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1008</Address>
+    <Length>4</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>TLPort</pPort>
+    <Cachable>NoCache</Cachable>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <StringReg Name="InterfaceID" NameSpace="Standard">
+    <ToolTip>Unique identifier of the selected interface.</ToolTip>
+    <DisplayName>Interface ID</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x1100</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>TLPort</pPort>
+    <Cachable>NoCache</Cachable>
+  </StringReg>
+  <StringReg Name="InterfaceDisplayName" NameSpace="Standard">
+    <ToolTip>User readable name of the selected interface.</ToolTip>
+    <DisplayName>Interface Display Name</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x1140</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>TLPort</pPort>
+    <Cachable>NoCache</Cachable>
+  </StringReg>
+  <Port Name="TLPort" NameSpace="Standard">
+    <Visibility>Invisible</Visibility>
+  </Port>
+</RegisterDescription>

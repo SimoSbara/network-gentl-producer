@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Register addresses: src/gentl/InterfaceModule.cpp -->
+<RegisterDescription ModelName="Producer_Interface" VendorName="RgbdGenTL" ToolTip="Interface module" StandardNameSpace="None" SchemaMajorVersion="1" SchemaMinorVersion="1" SchemaSubMinorVersion="0" MajorVersion="1" MinorVersion="0" SubMinorVersion="0" ProductGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F0A02" VersionGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F1A02" xmlns="http://www.genicam.org/GenApi/Version_1_1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.genicam.org/GenApi/Version_1_1 http://www.genicam.org/GenApi/GenApiSchema_Version_1_1.xsd">
+  <Category Name="Root" NameSpace="Standard">
+    <Visibility>Beginner</Visibility>
+    <pFeature>InterfaceInformation</pFeature>
+    <pFeature>DeviceEnumeration</pFeature>
+  </Category>
+  <Category Name="InterfaceInformation" NameSpace="Standard">
+    <DisplayName>Interface Information</DisplayName>
+    <Visibility>Expert</Visibility>
+    <pFeature>InterfaceID</pFeature>
+    <pFeature>InterfaceDisplayName</pFeature>
+    <pFeature>InterfaceType</pFeature>
+    <pFeature>InterfaceTLVersionMajor</pFeature>
+    <pFeature>InterfaceTLVersionMinor</pFeature>
+  </Category>
+  <Category Name="DeviceEnumeration" NameSpace="Standard">
+    <DisplayName>Device Enumeration</DisplayName>
+    <Visibility>Expert</Visibility>
+    <pFeature>DeviceUpdateList</pFeature>
+    <pFeature>DeviceSelector</pFeature>
+    <pFeature>DeviceID</pFeature>
+    <pFeature>DeviceVendorName</pFeature>
+    <pFeature>DeviceModelName</pFeature>
+    <pFeature>DeviceAccessStatus</pFeature>
+    <pFeature>DeviceSerialNumber</pFeature>
+    <pFeature>DeviceTLVersionMajor</pFeature>
+    <pFeature>DeviceTLVersionMinor</pFeature>
+  </Category>
+  <StringReg Name="InterfaceID" NameSpace="Standard">
+    <ToolTip>Unique identifier of the interface.</ToolTip>
+    <DisplayName>Interface ID</DisplayName>
+    <Visibility>Expert</Visibility>
+    <Address>0x100</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>InterfacePort</pPort>
+  </StringReg>
+  <StringReg Name="InterfaceDisplayName" NameSpace="Standard">
+    <ToolTip>User readable name of the interface.</ToolTip>
+    <DisplayName>Interface Display Name</DisplayName>
+    <Visibility>Expert</Visibility>
+    <Address>0x140</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>InterfacePort</pPort>
+  </StringReg>
+  <Enumeration Name="InterfaceType" NameSpace="Standard">
+    <ToolTip>Transport layer type of the interface.</ToolTip>
+    <DisplayName>Interface Type</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="Custom" NameSpace="Standard">
+      <Value>5</Value>
+    </EnumEntry>
+    <Value>5</Value>
+  </Enumeration>
+  <Integer Name="InterfaceTLVersionMajor" NameSpace="Standard">
+    <ToolTip>Major version of the transport layer.</ToolTip>
+    <DisplayName>Interface TL Version Major</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>1</Value>
+  </Integer>
+  <Integer Name="InterfaceTLVersionMinor" NameSpace="Standard">
+    <ToolTip>Minor version of the transport layer.</ToolTip>
+    <DisplayName>Interface TL Version Minor</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>0</Value>
+  </Integer>
+  <Command Name="DeviceUpdateList" NameSpace="Standard">
+    <ToolTip>Updates the internal device list.</ToolTip>
+    <DisplayName>Device Update List</DisplayName>
+    <Visibility>Expert</Visibility>
+    <pValue>DeviceUpdateListReg</pValue>
+    <CommandValue>1</CommandValue>
+  </Command>
+  <IntReg Name="DeviceUpdateListReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1000</Address>
+    <Length>4</Length>
+    <AccessMode>RW</AccessMode>
+    <pPort>InterfacePort</pPort>
+    <Cachable>NoCache</Cachable>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <Integer Name="DeviceSelector" NameSpace="Standard">
+    <ToolTip>Selects a device.</ToolTip>
+    <DisplayName>Device Selector</DisplayName>
+    <Visibility>Expert</Visibility>
+    <pValue>DeviceSelectorReg</pValue>
+    <Min>0</Min>
+    <pMax>DeviceSelectorMaxReg</pMax>
+    <Inc>1</Inc>
+    <pSelected>DeviceID</pSelected>
+    <pSelected>DeviceVendorName</pSelected>
+    <pSelected>DeviceModelName</pSelected>
+    <pSelected>DeviceAccessStatus</pSelected>
+    <pSelected>DeviceSerialNumber</pSelected>
+    <pSelected>DeviceTLVersionMajor</pSelected>
+    <pSelected>DeviceTLVersionMinor</pSelected>
+  </Integer>
+  <IntReg Name="DeviceSelectorReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1004</Address>
+    <Length>4</Length>
+    <AccessMode>RW</AccessMode>
+    <pPort>InterfacePort</pPort>
+    <Cachable>NoCache</Cachable>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <IntReg Name="DeviceSelectorMaxReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1008</Address>
+    <Length>4</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>InterfacePort</pPort>
+    <Cachable>NoCache</Cachable>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <StringReg Name="DeviceID" NameSpace="Standard">
+    <ToolTip>Unique identifier of the selected device.</ToolTip>
+    <DisplayName>Device ID</DisplayName>
+    <Visibility>Expert</Visibility>
+    <Address>0x1100</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>InterfacePort</pPort>
+    <Cachable>NoCache</Cachable>
+  </StringReg>
+  <StringReg Name="DeviceVendorName" NameSpace="Standard">
+    <ToolTip>Vendor of the selected device.</ToolTip>
+    <DisplayName>Device Vendor Name</DisplayName>
+    <Visibility>Expert</Visibility>
+    <Address>0x1140</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>InterfacePort</pPort>
+    <Cachable>NoCache</Cachable>
+  </StringReg>
+  <StringReg Name="DeviceModelName" NameSpace="Standard">
+    <ToolTip>Model of the selected device.</ToolTip>
+    <DisplayName>Device Model Name</DisplayName>
+    <Visibility>Expert</Visibility>
+    <Address>0x1180</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>InterfacePort</pPort>
+    <Cachable>NoCache</Cachable>
+  </StringReg>
+  <StringReg Name="DeviceSerialNumber" NameSpace="Standard">
+    <ToolTip>Serial number of the selected device.</ToolTip>
+    <DisplayName>Device Serial Number</DisplayName>
+    <Visibility>Expert</Visibility>
+    <Address>0x11C0</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>InterfacePort</pPort>
+    <Cachable>NoCache</Cachable>
+  </StringReg>
+  <Enumeration Name="DeviceAccessStatus" NameSpace="Standard">
+    <ToolTip>Access status of the selected device at the last DeviceUpdateList.</ToolTip>
+    <DisplayName>Device Access Status</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="Unknown" NameSpace="Standard">
+      <Value>0</Value>
+    </EnumEntry>
+    <EnumEntry Name="ReadWrite" NameSpace="Standard">
+      <Value>1</Value>
+    </EnumEntry>
+    <EnumEntry Name="ReadOnly" NameSpace="Standard">
+      <Value>2</Value>
+    </EnumEntry>
+    <EnumEntry Name="NoAccess" NameSpace="Standard">
+      <Value>3</Value>
+    </EnumEntry>
+    <EnumEntry Name="Busy" NameSpace="Standard">
+      <Value>4</Value>
+    </EnumEntry>
+    <EnumEntry Name="OpenReadWrite" NameSpace="Standard">
+      <Value>5</Value>
+    </EnumEntry>
+    <EnumEntry Name="OpenReadOnly" NameSpace="Standard">
+      <Value>6</Value>
+    </EnumEntry>
+    <pValue>DeviceAccessStatusReg</pValue>
+  </Enumeration>
+  <IntReg Name="DeviceAccessStatusReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x100C</Address>
+    <Length>4</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>InterfacePort</pPort>
+    <Cachable>NoCache</Cachable>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <Integer Name="DeviceTLVersionMajor" NameSpace="Standard">
+    <ToolTip>Major version of the transport layer of the selected device.</ToolTip>
+    <DisplayName>Device TL Version Major</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>1</Value>
+  </Integer>
+  <Integer Name="DeviceTLVersionMinor" NameSpace="Standard">
+    <ToolTip>Minor version of the transport layer of the selected device.</ToolTip>
+    <DisplayName>Device TL Version Minor</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>0</Value>
+  </Integer>
+  <Port Name="InterfacePort" NameSpace="Standard">
+    <Visibility>Invisible</Visibility>
+  </Port>
+</RegisterDescription>

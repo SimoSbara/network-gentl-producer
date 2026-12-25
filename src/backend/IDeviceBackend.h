@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: Apache-2.0
+#pragma once
+
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace rgbd {
+
+struct DeviceDescriptor {
+    std::string id;
+    std::string vendor;
+    std::string model;
+    std::string serial;
+    std::string version;
+};
+
+struct FrameInfo {
+    std::uint64_t frameId = 0;
+    std::uint64_t timestampNs = 0;
+    std::uint32_t pixelFormat = 0;  // PFNC 32-bit value
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+    std::size_t payloadSize = 0;
+};
+
+// An open device. Errors are reported by throwing rgbd::Error.
+//
+// Register functions may be called from any thread. waitFrame, readPayload and
+// skipPayload are called by a single acquisition thread, possibly at the same
+// time as register accesses.
+class IDeviceSession {
+public:
+    virtual ~IDeviceSession() = default;
+
+    virtual void readRegisters(std::uint64_t address, void* dst, std::size_t size) = 0;
+    virtual void writeRegisters(std::uint64_t address, const void* src, std::size_t size) = 0;
+
+    // Host side of the stream. The device itself is started and stopped through
+    // its AcquisitionStart/AcquisitionStop registers.
+    virtual void startStream() = 0;
+    virtual void stopStream() = 0;
+
+    // Returns false on timeout. After true, exactly one of readPayload or
+    // skipPayload must be called before the next waitFrame.
+    virtual bool waitFrame(FrameInfo& info, std::chrono::milliseconds timeout) = 0;
+    // Stores at most `capacity` bytes, consumes the whole frame and returns the
+    // number of bytes stored.
+    virtual std::size_t readPayload(std::uint8_t* dst, std::size_t capacity) = 0;
+    virtual void skipPayload() = 0;
+};
+
+class IDeviceBackend {
+public:
+    virtual ~IDeviceBackend() = default;
+
+    virtual std::vector<DeviceDescriptor> discover(std::chrono::milliseconds timeout) = 0;
+    virtual std::unique_ptr<IDeviceSession> open(const std::string& deviceId) = 0;
+};
+
+}  // namespace rgbd

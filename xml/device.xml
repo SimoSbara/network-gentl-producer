@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Register addresses: src/gentl/DeviceModule.cpp -->
+<RegisterDescription ModelName="Producer_Device" VendorName="RgbdGenTL" ToolTip="Device module" StandardNameSpace="None" SchemaMajorVersion="1" SchemaMinorVersion="1" SchemaSubMinorVersion="0" MajorVersion="1" MinorVersion="0" SubMinorVersion="0" ProductGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F0A03" VersionGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F1A03" xmlns="http://www.genicam.org/GenApi/Version_1_1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.genicam.org/GenApi/Version_1_1 http://www.genicam.org/GenApi/GenApiSchema_Version_1_1.xsd">
+  <Category Name="Root" NameSpace="Standard">
+    <Visibility>Beginner</Visibility>
+    <pFeature>DeviceInformation</pFeature>
+    <pFeature>StreamEnumeration</pFeature>
+  </Category>
+  <Category Name="DeviceInformation" NameSpace="Standard">
+    <DisplayName>Device Information</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pFeature>DeviceID</pFeature>
+    <pFeature>DeviceSerialNumber</pFeature>
+    <pFeature>DeviceVendorName</pFeature>
+    <pFeature>DeviceModelName</pFeature>
+    <pFeature>DeviceVersion</pFeature>
+    <pFeature>DeviceType</pFeature>
+    <pFeature>DeviceTimestampFrequency</pFeature>
+    <pFeature>DeviceAccessStatus</pFeature>
+  </Category>
+  <Category Name="StreamEnumeration" NameSpace="Standard">
+    <DisplayName>Stream Enumeration</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pFeature>StreamSelector</pFeature>
+    <pFeature>StreamID</pFeature>
+  </Category>
+  <StringReg Name="DeviceID" NameSpace="Standard">
+    <ToolTip>Unique identifier of the device.</ToolTip>
+    <DisplayName>Device ID</DisplayName>
+    <Visibility>Expert</Visibility>
+    <Address>0x100</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>DevicePort</pPort>
+  </StringReg>
+  <StringReg Name="DeviceSerialNumber" NameSpace="Standard">
+    <ToolTip>Serial number of the device.</ToolTip>
+    <DisplayName>Device Serial Number</DisplayName>
+    <Visibility>Expert</Visibility>
+    <Address>0x140</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>DevicePort</pPort>
+  </StringReg>
+  <StringReg Name="DeviceVendorName" NameSpace="Standard">
+    <ToolTip>Vendor of the device.</ToolTip>
+    <DisplayName>Device Vendor Name</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x180</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>DevicePort</pPort>
+  </StringReg>
+  <StringReg Name="DeviceModelName" NameSpace="Standard">
+    <ToolTip>Model of the device.</ToolTip>
+    <DisplayName>Device Model Name</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x1C0</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>DevicePort</pPort>
+  </StringReg>
+  <StringReg Name="DeviceVersion" NameSpace="Standard">
+    <ToolTip>Version of the device.</ToolTip>
+    <DisplayName>Device Version</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x200</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>DevicePort</pPort>
+  </StringReg>
+  <Enumeration Name="DeviceType" NameSpace="Standard">
+    <ToolTip>Transport layer type of the device.</ToolTip>
+    <DisplayName>Device Type</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="Custom" NameSpace="Standard">
+      <Value>5</Value>
+    </EnumEntry>
+    <Value>5</Value>
+  </Enumeration>
+  <Integer Name="DeviceTimestampFrequency" NameSpace="Standard">
+    <ToolTip>Tick frequency of the time stamps, in Hz.</ToolTip>
+    <DisplayName>Device Timestamp Frequency</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>1000000000</Value>
+  </Integer>
+  <Enumeration Name="DeviceAccessStatus" NameSpace="Standard">
+    <ToolTip>Access status of the device.</ToolTip>
+    <DisplayName>Device Access Status</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="Unknown" NameSpace="Standard">
+      <Value>0</Value>
+    </EnumEntry>
+    <EnumEntry Name="ReadWrite" NameSpace="Standard">
+      <Value>1</Value>
+    </EnumEntry>
+    <EnumEntry Name="ReadOnly" NameSpace="Standard">
+      <Value>2</Value>
+    </EnumEntry>
+    <EnumEntry Name="NoAccess" NameSpace="Standard">
+      <Value>3</Value>
+    </EnumEntry>
+    <EnumEntry Name="Busy" NameSpace="Standard">
+      <Value>4</Value>
+    </EnumEntry>
+    <EnumEntry Name="OpenReadWrite" NameSpace="Standard">
+      <Value>5</Value>
+    </EnumEntry>
+    <EnumEntry Name="OpenReadOnly" NameSpace="Standard">
+      <Value>6</Value>
+    </EnumEntry>
+    <pValue>DeviceAccessStatusReg</pValue>
+  </Enumeration>
+  <IntReg Name="DeviceAccessStatusReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1000</Address>
+    <Length>4</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>DevicePort</pPort>
+    <Cachable>NoCache</Cachable>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <Integer Name="StreamSelector" NameSpace="Standard">
+    <ToolTip>Selects a stream.</ToolTip>
+    <DisplayName>Stream Selector</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pValue>StreamSelectorReg</pValue>
+    <Min>0</Min>
+    <pMax>StreamSelectorMaxReg</pMax>
+    <Inc>1</Inc>
+    <pSelected>StreamID</pSelected>
+  </Integer>
+  <IntReg Name="StreamSelectorReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1004</Address>
+    <Length>4</Length>
+    <AccessMode>RW</AccessMode>
+    <pPort>DevicePort</pPort>
+    <Cachable>NoCache</Cachable>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <IntReg Name="StreamSelectorMaxReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1008</Address>
+    <Length>4</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>DevicePort</pPort>
+    <Cachable>NoCache</Cachable>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <StringReg Name="StreamID" NameSpace="Standard">
+    <ToolTip>Unique identifier of the selected stream.</ToolTip>
+    <DisplayName>Stream ID</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x1100</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>DevicePort</pPort>
+    <Cachable>NoCache</Cachable>
+  </StringReg>
+  <Port Name="DevicePort" NameSpace="Standard">
+    <Visibility>Invisible</Visibility>
+  </Port>
+</RegisterDescription>

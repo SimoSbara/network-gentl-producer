@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Register addresses: src/backend/DeviceRegisters.h -->
+<RegisterDescription ModelName="KinectV2" VendorName="RgbdGenTL" ToolTip="Kinect v2 network camera" StandardNameSpace="None" SchemaMajorVersion="1" SchemaMinorVersion="1" SchemaSubMinorVersion="0" MajorVersion="1" MinorVersion="0" SubMinorVersion="0" ProductGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F0A05" VersionGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F1A05" xmlns="http://www.genicam.org/GenApi/Version_1_1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.genicam.org/GenApi/Version_1_1 http://www.genicam.org/GenApi/GenApiSchema_Version_1_1.xsd">
+  <Category Name="Root" NameSpace="Standard">
+    <Visibility>Beginner</Visibility>
+    <pFeature>DeviceControl</pFeature>
+    <pFeature>ImageFormatControl</pFeature>
+    <pFeature>AcquisitionControl</pFeature>
+    <pFeature>Scan3dControl</pFeature>
+    <pFeature>TransportLayerControl</pFeature>
+  </Category>
+  <Category Name="DeviceControl" NameSpace="Standard">
+    <DisplayName>Device Control</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pFeature>DeviceVendorName</pFeature>
+    <pFeature>DeviceModelName</pFeature>
+    <pFeature>DeviceVersion</pFeature>
+    <pFeature>DeviceSerialNumber</pFeature>
+    <pFeature>DeviceScanType</pFeature>
+    <pFeature>DeviceTLType</pFeature>
+    <pFeature>DeviceSFNCVersionMajor</pFeature>
+    <pFeature>DeviceSFNCVersionMinor</pFeature>
+    <pFeature>DeviceSFNCVersionSubMinor</pFeature>
+  </Category>
+  <Category Name="ImageFormatControl" NameSpace="Standard">
+    <DisplayName>Image Format Control</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pFeature>ComponentSelector</pFeature>
+    <pFeature>ComponentEnable</pFeature>
+    <pFeature>PixelFormat</pFeature>
+    <pFeature>Width</pFeature>
+    <pFeature>Height</pFeature>
+    <pFeature>OffsetX</pFeature>
+    <pFeature>OffsetY</pFeature>
+    <pFeature>WidthMax</pFeature>
+    <pFeature>HeightMax</pFeature>
+  </Category>
+  <Category Name="AcquisitionControl" NameSpace="Standard">
+    <DisplayName>Acquisition Control</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pFeature>AcquisitionMode</pFeature>
+    <pFeature>AcquisitionStart</pFeature>
+    <pFeature>AcquisitionStop</pFeature>
+    <pFeature>AcquisitionFrameRate</pFeature>
+  </Category>
+  <Category Name="Scan3dControl" NameSpace="Standard">
+    <DisplayName>Scan 3d Control</DisplayName>
+    <Visibility>Expert</Visibility>
+    <pFeature>Scan3dDistanceUnit</pFeature>
+    <pFeature>Scan3dOutputMode</pFeature>
+    <pFeature>Scan3dCoordinateSelector</pFeature>
+    <pFeature>Scan3dCoordinateScale</pFeature>
+    <pFeature>Scan3dCoordinateOffset</pFeature>
+    <pFeature>Scan3dInvalidDataFlag</pFeature>
+    <pFeature>Scan3dInvalidDataValue</pFeature>
+  </Category>
+  <Category Name="TransportLayerControl" NameSpace="Standard">
+    <DisplayName>Transport Layer Control</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pFeature>PayloadSize</pFeature>
+  </Category>
+  <StringReg Name="DeviceVendorName" NameSpace="Standard">
+    <ToolTip>Vendor of the device.</ToolTip>
+    <DisplayName>Device Vendor Name</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x100</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>Device</pPort>
+  </StringReg>
+  <StringReg Name="DeviceModelName" NameSpace="Standard">
+    <ToolTip>Model of the device.</ToolTip>
+    <DisplayName>Device Model Name</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x140</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>Device</pPort>
+  </StringReg>
+  <StringReg Name="DeviceVersion" NameSpace="Standard">
+    <ToolTip>Version of the device.</ToolTip>
+    <DisplayName>Device Version</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x180</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>Device</pPort>
+  </StringReg>
+  <StringReg Name="DeviceSerialNumber" NameSpace="Standard">
+    <ToolTip>Serial number of the device.</ToolTip>
+    <DisplayName>Device Serial Number</DisplayName>
+    <Visibility>Expert</Visibility>
+    <Address>0x1C0</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>Device</pPort>
+  </StringReg>
+  <Enumeration Name="DeviceScanType" NameSpace="Standard">
+    <ToolTip>Scan type of the sensor.</ToolTip>
+    <DisplayName>Device Scan Type</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="Areascan3D" NameSpace="Standard">
+      <Value>2</Value>
+    </EnumEntry>
+    <Value>2</Value>
+  </Enumeration>
+  <Enumeration Name="DeviceTLType" NameSpace="Standard">
+    <ToolTip>Transport layer type of the device.</ToolTip>
+    <DisplayName>Device TL Type</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="Custom" NameSpace="Standard">
+      <Value>5</Value>
+    </EnumEntry>
+    <Value>5</Value>
+  </Enumeration>
+  <Integer Name="DeviceSFNCVersionMajor" NameSpace="Standard">
+    <ToolTip>Major version of the SFNC used by this file.</ToolTip>
+    <DisplayName>Device SFNC Version Major</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>2</Value>
+  </Integer>
+  <Integer Name="DeviceSFNCVersionMinor" NameSpace="Standard">
+    <ToolTip>Minor version of the SFNC used by this file.</ToolTip>
+    <DisplayName>Device SFNC Version Minor</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>8</Value>
+  </Integer>
+  <Integer Name="DeviceSFNCVersionSubMinor" NameSpace="Standard">
+    <ToolTip>SubMinor version of the SFNC used by this file.</ToolTip>
+    <DisplayName>Device SFNC Version SubMinor</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>0</Value>
+  </Integer>
+  <Enumeration Name="ComponentSelector" NameSpace="Standard">
+    <ToolTip>Selects the component streamed by the device.</ToolTip>
+    <DisplayName>Component Selector</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <ImposedAccessMode>RW</ImposedAccessMode>
+    <EnumEntry Name="Range" NameSpace="Standard">
+      <Value>3</Value>
+    </EnumEntry>
+    <pValue>ComponentSelectorReg</pValue>
+    <pSelected>ComponentEnable</pSelected>
+  </Enumeration>
+  <IntReg Name="ComponentSelectorReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1000</Address>
+    <Length>4</Length>
+    <AccessMode>RW</AccessMode>
+    <pPort>Device</pPort>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+<Boolean Name="ComponentEnable" NameSpace="Standard">
+  <ToolTip>The selected component is always the one being streamed.</ToolTip>
+  <DisplayName>Component Enable</DisplayName>
+  <Visibility>Beginner</Visibility>
+  <ImposedAccessMode>RO</ImposedAccessMode>
+  <Value>true</Value>
+</Boolean>
+  <Enumeration Name="PixelFormat" NameSpace="Standard">
+    <ToolTip>Format of the pixels.</ToolTip>
+    <DisplayName>Pixel Format</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="Coord3D_C16" NameSpace="Standard">
+      <Value>17825976</Value>
+    </EnumEntry>
+    <pValue>PixelFormatReg</pValue>
+  </Enumeration>
+  <IntReg Name="PixelFormatReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1004</Address>
+    <Length>4</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>Device</pPort>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <Integer Name="Width" NameSpace="Standard">
+    <ToolTip>Width of the image, in pixels.</ToolTip>
+    <DisplayName>Width</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <pValue>WidthReg</pValue>
+  </Integer>
+  <IntReg Name="WidthReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1008</Address>
+    <Length>4</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>Device</pPort>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <Integer Name="Height" NameSpace="Standard">
+    <ToolTip>Height of the image, in pixels.</ToolTip>
+    <DisplayName>Height</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <pValue>HeightReg</pValue>
+  </Integer>
+  <IntReg Name="HeightReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x100C</Address>
+    <Length>4</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>Device</pPort>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <Integer Name="OffsetX" NameSpace="Standard">
+    <ToolTip>Horizontal offset of the image, in pixels.</ToolTip>
+    <DisplayName>Offset X</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>0</Value>
+  </Integer>
+  <Integer Name="OffsetY" NameSpace="Standard">
+    <ToolTip>Vertical offset of the image, in pixels.</ToolTip>
+    <DisplayName>Offset Y</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>0</Value>
+  </Integer>
+  <Integer Name="WidthMax" NameSpace="Standard">
+    <ToolTip>Maximum width of the image, in pixels.</ToolTip>
+    <DisplayName>Width Max</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <pValue>WidthReg</pValue>
+  </Integer>
+  <Integer Name="HeightMax" NameSpace="Standard">
+    <ToolTip>Maximum height of the image, in pixels.</ToolTip>
+    <DisplayName>Height Max</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <pValue>HeightReg</pValue>
+  </Integer>
+  <Enumeration Name="AcquisitionMode" NameSpace="Standard">
+    <ToolTip>Acquisition mode of the device.</ToolTip>
+    <DisplayName>Acquisition Mode</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="Continuous" NameSpace="Standard">
+      <Value>2</Value>
+    </EnumEntry>
+    <Value>2</Value>
+  </Enumeration>
+  <Command Name="AcquisitionStart" NameSpace="Standard">
+    <ToolTip>Starts the acquisition of the device.</ToolTip>
+    <DisplayName>Acquisition Start</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pValue>AcquisitionStartReg</pValue>
+    <CommandValue>1</CommandValue>
+  </Command>
+  <IntReg Name="AcquisitionStartReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x2000</Address>
+    <Length>4</Length>
+    <AccessMode>RW</AccessMode>
+    <pPort>Device</pPort>
+    <Cachable>NoCache</Cachable>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <Command Name="AcquisitionStop" NameSpace="Standard">
+    <ToolTip>Stops the acquisition of the device.</ToolTip>
+    <DisplayName>Acquisition Stop</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pValue>AcquisitionStopReg</pValue>
+    <CommandValue>1</CommandValue>
+  </Command>
+  <IntReg Name="AcquisitionStopReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x2004</Address>
+    <Length>4</Length>
+    <AccessMode>RW</AccessMode>
+    <pPort>Device</pPort>
+    <Cachable>NoCache</Cachable>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+<Converter Name="AcquisitionFrameRate" NameSpace="Standard">
+  <ToolTip>Frame rate, in Hz.</ToolTip>
+  <DisplayName>Acquisition Frame Rate</DisplayName>
+  <Visibility>Beginner</Visibility>
+  <ImposedAccessMode>RO</ImposedAccessMode>
+  <FormulaTo>FROM * 1000</FormulaTo>
+  <FormulaFrom>TO / 1000.0</FormulaFrom>
+  <pValue>AcquisitionFrameRateReg</pValue>
+  <Unit>Hz</Unit>
+  <Slope>Increasing</Slope>
+</Converter>
+  <IntReg Name="AcquisitionFrameRateReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x200C</Address>
+    <Length>4</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>Device</pPort>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <Enumeration Name="Scan3dDistanceUnit" NameSpace="Standard">
+    <ToolTip>Unit of the distance data.</ToolTip>
+    <DisplayName>Scan 3d Distance Unit</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="Millimeter" NameSpace="Standard">
+      <Value>0</Value>
+    </EnumEntry>
+    <Value>0</Value>
+  </Enumeration>
+  <Enumeration Name="Scan3dOutputMode" NameSpace="Standard">
+    <ToolTip>Organization of the 3D data: depth along the optical axis.</ToolTip>
+    <DisplayName>Scan 3d Output Mode</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="ProjectedC" NameSpace="Standard">
+      <Value>11</Value>
+    </EnumEntry>
+    <Value>11</Value>
+  </Enumeration>
+  <Enumeration Name="Scan3dCoordinateSelector" NameSpace="Standard">
+    <ToolTip>Selects a coordinate.</ToolTip>
+    <DisplayName>Scan 3d Coordinate Selector</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="CoordinateC" NameSpace="Standard">
+      <Value>2</Value>
+    </EnumEntry>
+    <Value>2</Value>
+    <pSelected>Scan3dCoordinateScale</pSelected>
+    <pSelected>Scan3dCoordinateOffset</pSelected>
+    <pSelected>Scan3dInvalidDataFlag</pSelected>
+    <pSelected>Scan3dInvalidDataValue</pSelected>
+  </Enumeration>
+  <Float Name="Scan3dCoordinateScale" NameSpace="Standard">
+    <ToolTip>Scale from pixel value to distance.</ToolTip>
+    <DisplayName>Scan 3d Coordinate Scale</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>1.0</Value>
+  </Float>
+  <Float Name="Scan3dCoordinateOffset" NameSpace="Standard">
+    <ToolTip>Offset from pixel value to distance.</ToolTip>
+    <DisplayName>Scan 3d Coordinate Offset</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>0.0</Value>
+  </Float>
+<Boolean Name="Scan3dInvalidDataFlag" NameSpace="Standard">
+  <ToolTip>Invalid pixels are marked with Scan3dInvalidDataValue.</ToolTip>
+  <DisplayName>Scan 3d Invalid Data Flag</DisplayName>
+  <Visibility>Expert</Visibility>
+  <ImposedAccessMode>RO</ImposedAccessMode>
+  <Value>true</Value>
+</Boolean>
+  <Float Name="Scan3dInvalidDataValue" NameSpace="Standard">
+    <ToolTip>Value of the invalid pixels.</ToolTip>
+    <DisplayName>Scan 3d Invalid Data Value</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <Value>0.0</Value>
+  </Float>
+  <Integer Name="PayloadSize" NameSpace="Standard">
+    <ToolTip>Size of a frame, in bytes.</ToolTip>
+    <DisplayName>Payload Size</DisplayName>
+    <Visibility>Expert</Visibility>
+    <ImposedAccessMode>RO</ImposedAccessMode>
+    <pValue>PayloadSizeReg</pValue>
+    <Unit>B</Unit>
+  </Integer>
+  <IntReg Name="PayloadSizeReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1010</Address>
+    <Length>4</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>Device</pPort>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <Integer Name="TLParamsLocked" NameSpace="Standard">
+    <ToolTip>Set to 1 by the consumer while acquiring.</ToolTip>
+    <DisplayName>TL Params Locked</DisplayName>
+    <Visibility>Invisible</Visibility>
+    <pValue>TLParamsLockedReg</pValue>
+    <Min>0</Min>
+    <Max>1</Max>
+  </Integer>
+  <IntReg Name="TLParamsLockedReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x2008</Address>
+    <Length>4</Length>
+    <AccessMode>RW</AccessMode>
+    <pPort>Device</pPort>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <Port Name="Device" NameSpace="Standard">
+    <Visibility>Invisible</Visibility>
+  </Port>
+</RegisterDescription>
