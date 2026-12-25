@@ -1,0 +1,4 @@
+harvesters==1.4.3
+genicam==1.6.0
+numpy
+pytest
