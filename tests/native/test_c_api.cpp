@@ -86,6 +86,11 @@ void resolveAll() {
 constexpr std::size_t kPayload = 512 * 424 * 2;
 constexpr std::uint64_t kAcquisitionStart = 0x2000;
 constexpr std::uint64_t kAcquisitionStop = 0x2004;
+constexpr std::uint64_t kTLParamsLocked = 0x2008;
+constexpr std::uint64_t kFrameRate = 0x200C;
+constexpr std::uint64_t kComponentSelector = 0x1000;
+constexpr std::uint64_t kDepthRangeMin = 0x1014;
+constexpr std::uint64_t kDepthRangeMax = 0x1018;
 
 struct Session {
     TL_HANDLE tl = nullptr;
@@ -225,6 +230,27 @@ void testHandlesAndPorts() {
         count = 3;
         CHECK_EQ(gc.GCReadPortStacked(s.remote, entries, &count), GC_ERR_INVALID_ADDRESS);
         CHECK_EQ(count, 2);
+
+        // Components: the payload follows the selector, which locks while acquiring.
+        const std::size_t payloads[] = {960 * 540 * 3, kPayload, 0, kPayload};
+        for (std::uint32_t component : {0u, 1u, 3u}) {
+            OK(s.writeRemote(kComponentSelector, component));
+            CHECK_EQ(s.streamInfo<std::size_t>(STREAM_INFO_PAYLOAD_SIZE), payloads[component]);
+        }
+        CHECK_EQ(s.writeRemote(kComponentSelector, 2), GC_ERR_INVALID_VALUE);  // Ultraviolet
+        OK(s.writeRemote(kAcquisitionStart, 1));
+        CHECK_EQ(s.writeRemote(kComponentSelector, 1), GC_ERR_ACCESS_DENIED);
+        OK(s.writeRemote(kAcquisitionStop, 1));
+        OK(s.writeRemote(kTLParamsLocked, 1));
+        CHECK_EQ(s.writeRemote(kComponentSelector, 1), GC_ERR_ACCESS_DENIED);
+        OK(s.writeRemote(kTLParamsLocked, 0));
+
+        // The device checks the limits by itself, whatever the consumer does.
+        CHECK_EQ(s.writeRemote(kDepthRangeMin, 8001), GC_ERR_INVALID_VALUE);
+        CHECK_EQ(s.writeRemote(kDepthRangeMax, 8001), GC_ERR_INVALID_VALUE);
+        CHECK_EQ(s.writeRemote(kDepthRangeMax, 499), GC_ERR_INVALID_VALUE);
+        CHECK_EQ(s.writeRemote(kFrameRate, 0), GC_ERR_INVALID_VALUE);
+        CHECK_EQ(s.writeRemote(kFrameRate, 30001), GC_ERR_INVALID_VALUE);
 
         // Closing the system closes everything below it.
         OK(gc.TLClose(s.tl));

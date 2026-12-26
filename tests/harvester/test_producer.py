@@ -1,42 +1,69 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Steps 1-3 of the plan, seen from a real GenTL consumer."""
+"""The producer, seen from a real GenTL consumer."""
+import functools
+import time
+
 import numpy as np
 import pytest
-from genicam.genapi import EAccessMode
+from genicam.genapi import EAccessMode, GenericException
 from genicam.gentl import TimeoutException
 from harvesters.core import Harvester
 
 WIDTH, HEIGHT = 512, 424
+# Component: (pixel format, width, height, bytes per pixel)
+COMPONENTS = {
+    "Range": ("Coord3D_C16", WIDTH, HEIGHT, 2),
+    "Infrared": ("Mono16", WIDTH, HEIGHT, 2),
+    "Intensity": ("RGB8", 960, 540, 3),
+}
+SQUARE = {"Range": 800, "Infrared": 60000, "Intensity": (255, 128, 0)}
 
 
-def expected_depth(frame_id):
-    """Same image as renderDepthRow() in src/backend/SimulatedBackend.cpp."""
-    y, x = np.mgrid[0:HEIGHT, 0:WIDTH]
-    depth = 1500 + 2 * x + y
-    left = (frame_id * 4) % (WIDTH - 64)
-    depth[180:244, left:left + 64] = 800
-    depth[:, :16] = 0
-    return depth.astype(np.uint16)
+@functools.lru_cache(maxsize=None)
+def gradient(component):
+    """Image without the square. Cached: the tests must keep up with 30 Hz."""
+    _, width, height, _ = COMPONENTS[component]
+    y, x = np.mgrid[0:height, 0:width]
+    if component == "Range":
+        return (1500 + 2 * x + y).astype(np.uint16)
+    if component == "Infrared":
+        return (64 * x + 32 * y).astype(np.uint16)
+    return np.stack([x // 4, y // 3, np.full_like(x, 64)], axis=-1).astype(np.uint8)
 
 
-def fetch_checked(ia):
+def expected_image(component, frame_id, depth_range=(500, 8000)):
+    """Same images as renderRow() in src/backend/SimulatedBackend.cpp."""
+    _, width, height, _ = COMPONENTS[component]
+    size = width // 8
+    top = (height - size) // 2
+    left = frame_id * (width // 128) % (width - size)
+    image = gradient(component).copy()
+    image[top:top + size, left:left + size] = SQUARE[component]
+    if component == "Range":
+        image[:, :16] = 0
+        image[(image < depth_range[0]) | (image > depth_range[1])] = 0
+    return image
+
+
+def fetch_checked(ia, name="Range", **settings):
     """Fetches a frame, checks every pixel and returns (frame id, timestamp)."""
     with ia.fetch(timeout=3) as buffer:
         component = buffer.payload.components[0]
-        assert (component.width, component.height) == (WIDTH, HEIGHT)
-        assert component.data_format == "Coord3D_C16"
-        assert component.data.dtype == np.uint16
+        pixel_format, width, height, _ = COMPONENTS[name]
+        assert (component.width, component.height) == (width, height)
+        assert component.data_format == pixel_format
         frame_id = buffer.module.frame_id
-        image = component.data.reshape(HEIGHT, WIDTH)
-        np.testing.assert_array_equal(image, expected_depth(frame_id))
+        expected = expected_image(name, frame_id, **settings)
+        assert component.data.dtype == expected.dtype
+        np.testing.assert_array_equal(component.data.reshape(expected.shape), expected)
         return frame_id, buffer.timestamp_ns
 
 
-def check_sequence(frames):
+def check_sequence(frames, rate=30):
     ids = np.array([f[0] for f in frames], dtype=np.int64)
     stamps = np.array([f[1] for f in frames], dtype=np.int64)
     assert (np.diff(ids) > 0).all()
-    np.testing.assert_allclose(np.diff(stamps) / np.diff(ids), 1e9 / 30, rtol=1e-3)
+    np.testing.assert_allclose(np.diff(stamps) / np.diff(ids), 1e9 / rate, rtol=1e-3)
 
 
 # --- 1. Loading ---------------------------------------------------------------
@@ -68,6 +95,7 @@ def test_open_by_serial_number(harvester):
 def test_remote_device_features(acquirer):
     nm = acquirer.remote_device.node_map
     assert nm.DeviceModelName.value == "Simulated Kinect v2"
+    assert nm.DeviceFirmwareVersion.value
     assert nm.DeviceTLType.value == "Custom"
     assert nm.ComponentSelector.value == "Range"
     assert nm.ComponentEnable.value is True
@@ -142,10 +170,89 @@ def test_destroy_while_acquiring(harvester):
         ia.destroy()
 
 
-def test_1000_frames(acquirer):
+# --- 4. Components and parameters ---------------------------------------------
+
+def test_switch_component(acquirer):
+    nm = acquirer.remote_device.node_map
+    for name in ["Intensity", "Infrared", "Range", "Intensity", "Range"]:
+        pixel_format, width, height, depth = COMPONENTS[name]
+        nm.ComponentSelector.value = name
+        # Also checks that the cached values of the previous component are gone.
+        assert nm.PixelFormat.value == pixel_format
+        assert (nm.Width.value, nm.Height.value) == (width, height)
+        assert (nm.WidthMax.value, nm.HeightMax.value) == (width, height)
+        assert nm.PayloadSize.value == width * height * depth
+        acquirer.start()
+        check_sequence([fetch_checked(acquirer, name) for _ in range(5)])
+        acquirer.stop()
+
+
+def test_component_locked_while_acquiring(acquirer):
+    nm = acquirer.remote_device.node_map
+    acquirer.start()
+    assert nm.ComponentSelector.get_access_mode() == EAccessMode.RO
+    with pytest.raises(GenericException):
+        nm.ComponentSelector.value = "Infrared"
+    fetch_checked(acquirer)
+    acquirer.stop()
+    assert nm.ComponentSelector.get_access_mode() == EAccessMode.RW
+
+
+def test_depth_range(acquirer):
+    nm = acquirer.remote_device.node_map
+    assert (nm.DepthRangeMin.value, nm.DepthRangeMax.value) == (500, 8000)
+    nm.DepthRangeMin.value = 1000
+    nm.DepthRangeMax.value = 2000
+    assert (nm.DepthRangeMin.max, nm.DepthRangeMax.min) == (2000, 1000)
+    with pytest.raises(GenericException):
+        nm.DepthRangeMin.value = 2001
+    with pytest.raises(GenericException):
+        nm.DepthRangeMax.value = 8001
+    acquirer.start()
+    for _ in range(5):
+        fetch_checked(acquirer, depth_range=(1000, 2000))
+    acquirer.stop()
+
+
+def test_frame_rate(acquirer):
+    rate = acquirer.remote_device.node_map.AcquisitionFrameRate
+    assert (rate.min, rate.max) == pytest.approx((1, 30))
+    for value in (0.5, 31):
+        with pytest.raises(GenericException):
+            rate.value = value
+    for value in (29.97, 12.5):
+        rate.value = value
+        assert rate.value == pytest.approx(value)
+        acquirer.start()
+        begin = time.perf_counter()
+        check_sequence([fetch_checked(acquirer) for _ in range(20)], value)
+        assert time.perf_counter() - begin == pytest.approx(20 / value, rel=0.2)
+        acquirer.stop()
+
+
+def test_change_parameters_while_acquiring(acquirer):
+    nm = acquirer.remote_device.node_map
+    acquirer.start()
+    last = 0
+    for rate, limit in ((30, 2000), (10, 2500), (25, 1800)):
+        nm.AcquisitionFrameRate.value = rate
+        nm.DepthRangeMax.value = limit
+        for _ in range(acquirer.num_buffers + 2):  # frames with the old settings
+            with acquirer.fetch(timeout=3):
+                pass
+        frames = [fetch_checked(acquirer, depth_range=(500, limit)) for _ in range(8)]
+        check_sequence(frames, rate)
+        assert frames[0][0] > last
+        last = frames[-1][0]
+    acquirer.stop()
+
+
+@pytest.mark.parametrize("name", COMPONENTS)
+def test_1000_frames(acquirer, name):
+    acquirer.remote_device.node_map.ComponentSelector.value = name
     acquirer.num_buffers = 8
     acquirer.start()
-    frames = [fetch_checked(acquirer) for _ in range(1000)]
+    frames = [fetch_checked(acquirer, name) for _ in range(1000)]
     stream = acquirer.data_streams[0]
     lost = stream.num_underrun
     acquirer.stop()

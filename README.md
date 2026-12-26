@@ -1,8 +1,17 @@
 # rgbd-gentl-producer
 
 GenTL 1.6 producer (`.cti`) in C++17 for a networked 3D camera (Kinect v2).
-For now it exposes a **simulated** camera that streams depth at 30 Hz
-(`Coord3D_C16`, 512x424, millimetres, 0 = invalid pixel).
+For now it exposes a **simulated** camera, which streams one component at a time.
+`ComponentSelector` chooses it while the acquisition is stopped:
+
+| Component | Pixel format | Size |
+|---|---|---|
+| `Range` (default) | `Coord3D_C16`, millimetres, 0 = invalid | 512x424 |
+| `Infrared` | `Mono16` | 512x424 |
+| `Intensity` | `RGB8` | 960x540 |
+
+`AcquisitionFrameRate` goes from 1 to 30 Hz. Depth values outside
+`DepthRangeMin`..`DepthRangeMax` (custom features, 0 to 8000 mm) are set to 0.
 
 ## Building
 

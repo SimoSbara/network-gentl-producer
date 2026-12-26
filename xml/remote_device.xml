@@ -16,6 +16,7 @@
     <pFeature>DeviceVendorName</pFeature>
     <pFeature>DeviceModelName</pFeature>
     <pFeature>DeviceVersion</pFeature>
+    <pFeature>DeviceFirmwareVersion</pFeature>
     <pFeature>DeviceSerialNumber</pFeature>
     <pFeature>DeviceScanType</pFeature>
     <pFeature>DeviceTLType</pFeature>
@@ -54,6 +55,8 @@
     <pFeature>Scan3dCoordinateOffset</pFeature>
     <pFeature>Scan3dInvalidDataFlag</pFeature>
     <pFeature>Scan3dInvalidDataValue</pFeature>
+    <pFeature>DepthRangeMin</pFeature>
+    <pFeature>DepthRangeMax</pFeature>
   </Category>
   <Category Name="TransportLayerControl" NameSpace="Standard">
     <DisplayName>Transport Layer Control</DisplayName>
@@ -83,6 +86,15 @@
     <DisplayName>Device Version</DisplayName>
     <Visibility>Beginner</Visibility>
     <Address>0x180</Address>
+    <Length>64</Length>
+    <AccessMode>RO</AccessMode>
+    <pPort>Device</pPort>
+  </StringReg>
+  <StringReg Name="DeviceFirmwareVersion" NameSpace="Standard">
+    <ToolTip>Version of the firmware of the device.</ToolTip>
+    <DisplayName>Device Firmware Version</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <Address>0x200</Address>
     <Length>64</Length>
     <AccessMode>RO</AccessMode>
     <pPort>Device</pPort>
@@ -141,7 +153,14 @@
     <ToolTip>Selects the component streamed by the device.</ToolTip>
     <DisplayName>Component Selector</DisplayName>
     <Visibility>Beginner</Visibility>
+    <pIsLocked>TLParamsLocked</pIsLocked>
     <ImposedAccessMode>RW</ImposedAccessMode>
+    <EnumEntry Name="Intensity" NameSpace="Standard">
+      <Value>0</Value>
+    </EnumEntry>
+    <EnumEntry Name="Infrared" NameSpace="Standard">
+      <Value>1</Value>
+    </EnumEntry>
     <EnumEntry Name="Range" NameSpace="Standard">
       <Value>3</Value>
     </EnumEntry>
@@ -169,6 +188,12 @@
     <DisplayName>Pixel Format</DisplayName>
     <Visibility>Beginner</Visibility>
     <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="Mono16" NameSpace="Standard">
+      <Value>17825799</Value>
+    </EnumEntry>
+    <EnumEntry Name="RGB8" NameSpace="Standard">
+      <Value>35127316</Value>
+    </EnumEntry>
     <EnumEntry Name="Coord3D_C16" NameSpace="Standard">
       <Value>17825976</Value>
     </EnumEntry>
@@ -180,6 +205,7 @@
     <Length>4</Length>
     <AccessMode>RO</AccessMode>
     <pPort>Device</pPort>
+    <pInvalidator>ComponentSelectorReg</pInvalidator>
     <Sign>Unsigned</Sign>
     <Endianess>LittleEndian</Endianess>
   </IntReg>
@@ -196,6 +222,7 @@
     <Length>4</Length>
     <AccessMode>RO</AccessMode>
     <pPort>Device</pPort>
+    <pInvalidator>ComponentSelectorReg</pInvalidator>
     <Sign>Unsigned</Sign>
     <Endianess>LittleEndian</Endianess>
   </IntReg>
@@ -212,6 +239,7 @@
     <Length>4</Length>
     <AccessMode>RO</AccessMode>
     <pPort>Device</pPort>
+    <pInvalidator>ComponentSelectorReg</pInvalidator>
     <Sign>Unsigned</Sign>
     <Endianess>LittleEndian</Endianess>
   </IntReg>
@@ -291,18 +319,24 @@
   <ToolTip>Frame rate, in Hz.</ToolTip>
   <DisplayName>Acquisition Frame Rate</DisplayName>
   <Visibility>Beginner</Visibility>
-  <ImposedAccessMode>RO</ImposedAccessMode>
-  <FormulaTo>FROM * 1000</FormulaTo>
+  <ImposedAccessMode>RW</ImposedAccessMode>
+  <FormulaTo>ROUND(FROM * 1000, 0)</FormulaTo>
   <FormulaFrom>TO / 1000.0</FormulaFrom>
-  <pValue>AcquisitionFrameRateReg</pValue>
+  <pValue>AcquisitionFrameRateMilliHz</pValue>
   <Unit>Hz</Unit>
   <Slope>Increasing</Slope>
 </Converter>
+  <Integer Name="AcquisitionFrameRateMilliHz" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <pValue>AcquisitionFrameRateReg</pValue>
+    <Min>1000</Min>
+    <Max>30000</Max>
+  </Integer>
   <IntReg Name="AcquisitionFrameRateReg" NameSpace="Custom">
     <Visibility>Invisible</Visibility>
     <Address>0x200C</Address>
     <Length>4</Length>
-    <AccessMode>RO</AccessMode>
+    <AccessMode>RW</AccessMode>
     <pPort>Device</pPort>
     <Sign>Unsigned</Sign>
     <Endianess>LittleEndian</Endianess>
@@ -369,6 +403,42 @@
     <ImposedAccessMode>RO</ImposedAccessMode>
     <Value>0.0</Value>
   </Float>
+  <Integer Name="DepthRangeMin" NameSpace="Custom">
+    <ToolTip>Minimum distance. Pixels out of range are set to Scan3dInvalidDataValue.</ToolTip>
+    <DisplayName>Depth Range Min</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pValue>DepthRangeMinReg</pValue>
+    <Min>0</Min>
+    <pMax>DepthRangeMaxReg</pMax>
+    <Unit>mm</Unit>
+  </Integer>
+  <IntReg Name="DepthRangeMinReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1014</Address>
+    <Length>4</Length>
+    <AccessMode>RW</AccessMode>
+    <pPort>Device</pPort>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
+  <Integer Name="DepthRangeMax" NameSpace="Custom">
+    <ToolTip>Maximum distance. Pixels out of range are set to Scan3dInvalidDataValue.</ToolTip>
+    <DisplayName>Depth Range Max</DisplayName>
+    <Visibility>Beginner</Visibility>
+    <pValue>DepthRangeMaxReg</pValue>
+    <pMin>DepthRangeMinReg</pMin>
+    <Max>8000</Max>
+    <Unit>mm</Unit>
+  </Integer>
+  <IntReg Name="DepthRangeMaxReg" NameSpace="Custom">
+    <Visibility>Invisible</Visibility>
+    <Address>0x1018</Address>
+    <Length>4</Length>
+    <AccessMode>RW</AccessMode>
+    <pPort>Device</pPort>
+    <Sign>Unsigned</Sign>
+    <Endianess>LittleEndian</Endianess>
+  </IntReg>
   <Integer Name="PayloadSize" NameSpace="Standard">
     <ToolTip>Size of a frame, in bytes.</ToolTip>
     <DisplayName>Payload Size</DisplayName>
@@ -383,6 +453,7 @@
     <Length>4</Length>
     <AccessMode>RO</AccessMode>
     <pPort>Device</pPort>
+    <pInvalidator>ComponentSelectorReg</pInvalidator>
     <Sign>Unsigned</Sign>
     <Endianess>LittleEndian</Endianess>
   </IntReg>
