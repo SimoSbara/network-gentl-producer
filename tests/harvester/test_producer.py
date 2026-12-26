@@ -109,11 +109,11 @@ def test_remote_device_features(acquirer):
     assert nm.Scan3dInvalidDataValue.value == 0.0
 
 
-def test_local_module_features(acquirer, cti_path):
+def test_local_module_features(acquirer, cti_path, backend):
     system = acquirer.system.node_map
     assert system.TLType.value == "Custom"
     assert system.TLPath.value.lower() == cti_path.lower()
-    assert system.InterfaceID.value == "RGBD-SIM"
+    assert system.InterfaceID.value == {"simulated": "RGBD-SIM", "network": "RGBD-NET"}[backend]
     interface = acquirer.interface.node_map
     interface.DeviceUpdateList.execute()
     assert interface.DeviceID.value == "RGBD-SIM-0001"

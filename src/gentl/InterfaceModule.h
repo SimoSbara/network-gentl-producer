@@ -38,7 +38,7 @@ private:
         GenTL::DEVICE_ACCESS_STATUS status;  // at the last list update, as SFNC requires
     };
     DeviceDescriptor deviceById(const std::string& id);
-    GenTL::DEVICE_ACCESS_STATUS accessStatus(const std::string& id) const;
+    GenTL::DEVICE_ACCESS_STATUS accessStatus(const DeviceDescriptor& descriptor) const;
     // Field of the device chosen by DeviceSelector, or "" when the list is empty.
     std::string selected(std::string DeviceDescriptor::*field) const;
 

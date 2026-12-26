@@ -3,10 +3,17 @@
 
 #include <algorithm>
 
+#include "backend/NetworkBackend.h"
 #include "backend/SimulatedBackend.h"
 #include "common/Error.h"
 #include "gentl/InterfaceModule.h"
 #include "gentl/Library.h"
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <cstdlib>
+#endif
 
 namespace rgbd {
 
@@ -14,7 +21,24 @@ using namespace GenTL;
 
 namespace {
 
+std::string environmentVariable(const char* name) {
+#ifdef _WIN32
+    // getenv would return the copy made when the library was loaded.
+    std::string value(GetEnvironmentVariableA(name, nullptr, 0), '\0');
+    value.resize(GetEnvironmentVariableA(name, value.data(), static_cast<DWORD>(value.size())));
+    return value;
+#else
+    const char* value = std::getenv(name);
+    return value ? value : "";
+#endif
+}
+
+// The simulated camera is only there when no real one is configured.
 std::vector<InterfaceDescriptor> createInterfaces() {
+    auto endpoints = parseEndpoints(environmentVariable("RGBD_GENTL_DEVICES"));
+    if (!endpoints.empty())
+        return {{"RGBD-NET", "RGBD network cameras",
+                 std::make_shared<NetworkBackend>(std::move(endpoints))}};
     return {{"RGBD-SIM", "RGBD simulated cameras", std::make_shared<SimulatedBackend>()}};
 }
 

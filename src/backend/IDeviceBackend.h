@@ -16,6 +16,7 @@ struct DeviceDescriptor {
     std::string model;
     std::string serial;
     std::string version;
+    bool busy = false;  // open in another application
 };
 
 struct FrameInfo {

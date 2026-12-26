@@ -1,8 +1,9 @@
 # rgbd-gentl-producer
 
 GenTL 1.6 producer (`.cti`) in C++17 for a networked 3D camera (Kinect v2).
-For now it exposes a **simulated** camera, which streams one component at a time.
-`ComponentSelector` chooses it while the acquisition is stopped:
+It connects to the cameras over TCP; without any configured address it exposes a
+**simulated** one. A camera streams one component at a time, chosen with
+`ComponentSelector` while the acquisition is stopped:
 
 | Component | Pixel format | Size |
 |---|---|---|
@@ -26,6 +27,21 @@ cmake --build build --config Release
 If you already have the GenICam package on disk:
 `cmake -DPACKAGE=path/to/package.zip -P cmake/FetchGenTLHeader.cmake`.
 
+## Connecting to a camera
+
+Set `RGBD_GENTL_DEVICES` to a comma-separated list of addresses before starting
+the application, for example `192.168.1.50` or `192.168.1.50:48210,[fe80::1]`.
+The default port is 48210. Prefer numeric addresses: resolving a name can take
+longer than the timeout of the application.
+
+To try it without hardware, `rgbd_sim_server [address] [port]` publishes the
+simulated camera; it listens on 127.0.0.1 unless told otherwise. The
+[protocol](docs/protocol.md) has no access control: use it on a trusted network.
+
+If the connection is lost, waiting for a frame fails with `GC_ERR_IO`. Close the
+device and open it again to reconnect. With Harvester the first `destroy()` after
+a disconnection raises the same error, the second one releases the device.
+
 ## Testing
 
 ```
@@ -40,7 +56,9 @@ The Harvester tests use the most recently built `.cti`, or the one set in
 ## Layout
 
 - `src/backend`: `IDeviceBackend` (discovery, opening), `IDeviceSession`
-  (registers, stream, frames) and `SimulatedBackend`.
+  (registers, stream, frames), `SimulatedBackend` and `NetworkBackend`.
+- `src/net`: sockets, protocol and `DeviceServer`, the camera side. It publishes
+  any `IDeviceBackend`.
 - `src/gentl`: GenTL modules and C API (`Exports.cpp`).
 - `xml`: GenICam descriptions, embedded in the `.cti` at build time. Their
   addresses must match the ones registered in the sources.

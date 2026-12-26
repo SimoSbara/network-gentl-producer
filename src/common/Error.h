@@ -14,6 +14,7 @@ enum class ErrorCode {
     InvalidValue,
     AccessDenied,
     NotFound,
+    Busy,
 };
 
 class Error : public std::runtime_error {

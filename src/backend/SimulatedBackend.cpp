@@ -45,7 +45,7 @@ struct DepthRange {
 
 const DeviceDescriptor& descriptor() {
     static const DeviceDescriptor d{"RGBD-SIM-0001", "RGBD GenTL Project", "Simulated Kinect v2",
-                                    "SIM0001", RGBD_VERSION};
+                                    "SIM0001", RGBD_VERSION, false};
     return d;
 }
 

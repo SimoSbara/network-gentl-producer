@@ -128,6 +128,7 @@ private:
     bool stopRequested_ = false;
     bool grabbing_ = false;
     bool filling_ = false;
+    std::string failure_;  // why the acquisition ended by itself, until it is stopped
     std::uint64_t delivered_ = 0;  // since the last start
     std::uint64_t lost_ = 0;
     std::uint64_t startedFrames_ = 0;

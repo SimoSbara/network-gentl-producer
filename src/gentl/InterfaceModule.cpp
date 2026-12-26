@@ -76,17 +76,17 @@ std::string InterfaceModule::selected(std::string DeviceDescriptor::*field) cons
     return devices_.empty() ? std::string() : devices_[selector_].descriptor.*field;
 }
 
-DEVICE_ACCESS_STATUS InterfaceModule::accessStatus(const std::string& id) const {
+DEVICE_ACCESS_STATUS InterfaceModule::accessStatus(const DeviceDescriptor& descriptor) const {
     for (const auto& child : open_)
-        if (child->descriptor().id == id) return child->accessStatus();
-    return DEVICE_ACCESS_STATUS_READWRITE;
+        if (child->descriptor().id == descriptor.id) return child->accessStatus();
+    return descriptor.busy ? DEVICE_ACCESS_STATUS_BUSY : DEVICE_ACCESS_STATUS_READWRITE;
 }
 
 bool InterfaceModule::updateDeviceList(std::chrono::milliseconds timeout) {
     std::lock_guard<std::recursive_mutex> lock(mutex_);
     std::vector<ListedDevice> found;
     for (auto& descriptor : descriptor_.backend->discover(timeout)) {
-        const DEVICE_ACCESS_STATUS status = accessStatus(descriptor.id);
+        const DEVICE_ACCESS_STATUS status = accessStatus(descriptor);
         found.push_back({std::move(descriptor), status});
     }
     const bool changed =
@@ -122,7 +122,8 @@ DeviceDescriptor InterfaceModule::deviceById(const std::string& id) {
 
 void InterfaceModule::deviceInfo(const std::string& id, DEVICE_INFO_CMD cmd, const InfoOut& out) {
     std::lock_guard<std::recursive_mutex> lock(mutex_);
-    getDeviceInfo(deviceById(id), accessStatus(id), cmd, out);
+    const DeviceDescriptor descriptor = deviceById(id);
+    getDeviceInfo(descriptor, accessStatus(descriptor), cmd, out);
 }
 
 std::shared_ptr<DeviceModule> InterfaceModule::openDevice(const std::string& id,

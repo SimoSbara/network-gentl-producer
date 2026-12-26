@@ -2,15 +2,22 @@
 //
 // Loads the .cti like a consumer does and checks the parts of the C interface
 // that Harvester does not exercise: exports, error codes, events, flushes.
+// With the argument "network" the camera is behind a server in this process.
 #include <GenTL_v1_6.h>
 
 #include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
+
+#include "backend/NetworkBackend.h"
+#include "backend/SimulatedBackend.h"
+#include "common/Error.h"
+#include "net/DeviceServer.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -46,11 +53,13 @@ HMODULE g_library;
 void* symbol(const char* name) { return reinterpret_cast<void*>(GetProcAddress(g_library, name)); }
 bool load(const char* path) { return (g_library = LoadLibraryA(path)) != nullptr; }
 void unload() { FreeLibrary(g_library); }
+void setVariable(const char* name, const std::string& value) { SetEnvironmentVariableA(name, value.c_str()); }
 #else
 void* g_library;
 void* symbol(const char* name) { return dlsym(g_library, name); }
 bool load(const char* path) { return (g_library = dlopen(path, RTLD_NOW | RTLD_LOCAL)) != nullptr; }
 void unload() { dlclose(g_library); }
+void setVariable(const char* name, const std::string& value) { setenv(name, value.c_str(), 1); }
 #endif
 
 // The whole GenTL 1.6 interface.
@@ -399,15 +408,77 @@ void testAcquisition() {
     OK(gc.GCCloseLib());
 }
 
+void testEndpoints() {
+    const auto list = rgbd::parseEndpoints(" 10.0.0.5 , cam:99,[::1]:7,[fe80::1],");
+    CHECK_EQ(list.size(), 4);
+    CHECK(list[0].host == "10.0.0.5" && list[0].port == rgbd::net::kDefaultPort);
+    CHECK(list[1].host == "cam" && list[1].port == 99);
+    CHECK(list[2].host == "::1" && list[2].port == 7);
+    CHECK(list[3].host == "fe80::1" && list[3].port == rgbd::net::kDefaultPort);
+    CHECK(rgbd::parseEndpoints("").empty());
+    for (const char* bad : {"a:", ":5", "a:0", "a:65536", "a:1x", "::1", "[::1", "[::1]5"}) {
+        bool refused = false;
+        try {
+            rgbd::parseEndpoints(bad);
+        } catch (const rgbd::Error&) {
+            refused = true;
+        }
+        CHECK(refused);
+    }
+    // A wrong address is an error, not a silently missing camera.
+    setVariable("RGBD_GENTL_DEVICES", "camera:port");
+    TL_HANDLE tl = nullptr;
+    OK(gc.GCInitLib());
+    CHECK_EQ(gc.TLOpen(&tl), GC_ERR_INVALID_VALUE);
+    OK(gc.GCCloseLib());
+}
+
+// The camera disappears while the consumer waits for a frame.
+void testDisconnection(rgbd::net::DeviceServer& server) {
+    OK(gc.GCInitLib());
+    Session s;
+    EVENT_HANDLE event = nullptr;
+    OK(gc.GCRegisterEvent(s.stream, EVENT_NEW_BUFFER, &event));
+    for (int i = 0; i < 3; ++i) {
+        BUFFER_HANDLE h = nullptr;
+        OK(gc.DSAllocAndAnnounceBuffer(s.stream, kPayload, nullptr, &h));
+        OK(gc.DSQueueBuffer(s.stream, h));
+    }
+    OK(gc.DSStartAcquisition(s.stream, ACQ_START_FLAGS_DEFAULT, GENTL_INFINITE));
+    OK(s.writeRemote(kAcquisitionStart, 1));
+    EVENT_NEW_BUFFER_DATA data{};
+    OK(nextBuffer(event, &data, 2000));
+    server.stop();
+    GC_ERROR result = GC_ERR_SUCCESS;
+    for (int i = 0; i < 4 && result == GC_ERR_SUCCESS; ++i) result = nextBuffer(event, &data, 5000);
+    CHECK_EQ(result, GC_ERR_IO);
+    CHECK_EQ(nextBuffer(event, &data, GENTL_INFINITE), GC_ERR_IO);  // does not hang
+    CHECK(!s.streamInfo<bool8_t>(STREAM_INFO_IS_GRABBING));
+    CHECK_EQ(s.writeRemote(kAcquisitionStop, 1), GC_ERR_IO);
+    OK(gc.DSStopAcquisition(s.stream, ACQ_STOP_FLAGS_DEFAULT));
+    CHECK_EQ(gc.DSStartAcquisition(s.stream, ACQ_START_FLAGS_DEFAULT, GENTL_INFINITE), GC_ERR_IO);
+    OK(gc.GCCloseLib());
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
-    CHECK(argc == 2);
+    CHECK(argc == 2 || (argc == 3 && std::string(argv[2]) == "network"));
+    std::unique_ptr<rgbd::net::DeviceServer> server;
+    std::string devices;
+    if (argc == 3) {
+        server = std::make_unique<rgbd::net::DeviceServer>(std::make_shared<rgbd::SimulatedBackend>(),
+                                                           "127.0.0.1", std::uint16_t{0});
+        devices = "127.0.0.1:" + std::to_string(server->port());
+    }
     CHECK(load(argv[1]));
     resolveAll();
     testLibrary();
+    testEndpoints();
+    setVariable("RGBD_GENTL_DEVICES", devices);
     testHandlesAndPorts();
     testAcquisition();
+    if (server) testDisconnection(*server);
     unload();
     std::printf("all tests passed\n");
     return 0;

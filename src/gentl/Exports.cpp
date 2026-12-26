@@ -45,6 +45,7 @@ GC_ERROR toGenTL(ErrorCode code) noexcept {
         case ErrorCode::InvalidValue: return GC_ERR_INVALID_VALUE;
         case ErrorCode::AccessDenied: return GC_ERR_ACCESS_DENIED;
         case ErrorCode::NotFound: return GC_ERR_INVALID_ID;
+        case ErrorCode::Busy: return GC_ERR_RESOURCE_IN_USE;
     }
     return GC_ERR_ERROR;
 }

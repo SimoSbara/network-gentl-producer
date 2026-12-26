@@ -261,18 +261,28 @@ void DataStreamModule::joinAcquisition() {
     }
     thread_.join();
     started_ = false;
+    {
+        std::lock_guard<std::mutex> lock(queueMutex_);
+        failure_.clear();
+    }
     session_->stopStream();
 }
 
 void DataStreamModule::acquisitionLoop(std::uint64_t count) noexcept {
+    std::string failure;
     try {
         acquire(count);
-    } catch (...) {
-        // Connection lost or similar: the engine stops, STREAM_INFO_IS_GRABBING
-        // becomes false and the consumer sees timeouts.
+    } catch (const std::exception& error) {
+        // Connection lost or similar: once the frames already received are
+        // delivered, the consumer gets an error instead of endless timeouts.
+        failure = error.what();
     }
     std::lock_guard<std::mutex> lock(queueMutex_);
     grabbing_ = false;
+    if (!failure.empty()) {
+        failure_ = std::move(failure);
+        outputChanged_.notify_all();
+    }
 }
 
 void DataStreamModule::acquire(std::uint64_t count) {
@@ -456,7 +466,8 @@ void DataStreamModule::eventGetData(NewBufferEvent& event, void* buffer, std::si
 
     std::unique_lock<std::mutex> lock(queueMutex_);
     const auto ready = [&] {
-        return !event.registered_ || event.pendingKills_ > 0 || !output_.empty();
+        return !event.registered_ || event.pendingKills_ > 0 || !output_.empty() ||
+               !failure_.empty();
     };
     if (infinite)
         outputChanged_.wait(lock, ready);
@@ -468,6 +479,7 @@ void DataStreamModule::eventGetData(NewBufferEvent& event, void* buffer, std::si
         --event.pendingKills_;
         throw GenTLError(GC_ERR_ABORT, "the wait was terminated by EventKill");
     }
+    if (output_.empty()) throw GenTLError(GC_ERR_IO, "the acquisition failed: " + failure_);
     const auto next = output_.front();
     output_.pop_front();
     next->state = Buffer::State::Idle;

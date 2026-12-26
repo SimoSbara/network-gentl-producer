@@ -58,9 +58,27 @@ add_custom_command(
   DEPENDS ${xml_files} cmake/EmbedXml.cmake
   VERBATIM)
 
-add_library(rgbd_gentl_producer MODULE
+# Everything below the GenTL layer, shared with the server and the tests.
+add_library(rgbd_core STATIC
+  src/backend/NetworkBackend.cpp
   src/backend/SimulatedBackend.cpp
   src/common/RegisterMap.cpp
+  src/net/DeviceServer.cpp
+  src/net/Protocol.cpp
+  src/net/Socket.cpp)
+set_target_properties(rgbd_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(rgbd_core PUBLIC src)
+target_compile_definitions(rgbd_core PUBLIC RGBD_VERSION="${PROJECT_VERSION}")
+target_link_libraries(rgbd_core PUBLIC Threads::Threads)
+if(WIN32)
+  target_compile_definitions(rgbd_core PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX)
+  target_link_libraries(rgbd_core PUBLIC ws2_32)
+endif()
+
+add_executable(rgbd_sim_server tools/sim_server.cpp)
+target_link_libraries(rgbd_sim_server PRIVATE rgbd_core)
+
+add_library(rgbd_gentl_producer MODULE
   src/gentl/DataStreamModule.cpp
   src/gentl/DeviceModule.cpp
   src/gentl/Exports.cpp
@@ -69,16 +87,14 @@ add_library(rgbd_gentl_producer MODULE
   src/gentl/Port.cpp
   src/gentl/SystemModule.cpp
   "${embedded_xml}")
-target_include_directories(rgbd_gentl_producer PRIVATE src)
 target_include_directories(rgbd_gentl_producer SYSTEM PRIVATE "${RGBD_GENTL_HEADER_DIR}")
-target_compile_definitions(rgbd_gentl_producer PRIVATE RGBD_VERSION="${PROJECT_VERSION}")
-target_link_libraries(rgbd_gentl_producer PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+target_link_libraries(rgbd_gentl_producer PRIVATE rgbd_core ${CMAKE_DL_LIBS})
 set_target_properties(rgbd_gentl_producer PROPERTIES PREFIX "" SUFFIX ".cti")
 if(WIN32)
   # The .def file is the only list of exports on Windows.
   target_sources(rgbd_gentl_producer PRIVATE src/gentl/producer.def)
   target_compile_definitions(rgbd_gentl_producer PRIVATE
-    GCTLI_NO_DECLSPEC_STATEMENTS WIN32_LEAN_AND_MEAN NOMINMAX)
+    GCTLI_NO_DECLSPEC_STATEMENTS)
 else()
   # Same policy as on Windows: a closed list of exports.
   # nodelete: Library::instance() is never destroyed, so the .cti stays mapped
@@ -93,11 +109,9 @@ if(RGBD_BUILD_TESTS)
   enable_testing()
   add_executable(test_c_api tests/native/test_c_api.cpp)
   target_include_directories(test_c_api SYSTEM PRIVATE "${RGBD_GENTL_HEADER_DIR}")
-  target_link_libraries(test_c_api PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
-  if(WIN32)
-    target_compile_definitions(test_c_api PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
-  endif()
+  target_link_libraries(test_c_api PRIVATE rgbd_core ${CMAKE_DL_LIBS})
   add_dependencies(test_c_api rgbd_gentl_producer)
   add_test(NAME c_api COMMAND test_c_api "$<TARGET_FILE:rgbd_gentl_producer>")
-  set_tests_properties(c_api PROPERTIES TIMEOUT 60)
+  add_test(NAME c_api_network COMMAND test_c_api "$<TARGET_FILE:rgbd_gentl_producer>" network)
+  set_tests_properties(c_api c_api_network PROPERTIES TIMEOUT 60)
 endif()
