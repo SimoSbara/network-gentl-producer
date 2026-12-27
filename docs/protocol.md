@@ -16,7 +16,8 @@ A client uses two connections to the same port:
 
 The camera belongs to one client at a time, until that client sends `Close` or
 its control connection ends for any reason. The camera then stops the
-acquisition, closes the stream connection and forgets the settings.
+acquisition and closes the stream connection. It may keep the settings for the
+next client or go back to the initial ones.
 
 After a timeout or a malformed message, close the connection. The camera closes
 the ones that neither open it nor receive frames within 10 seconds.
