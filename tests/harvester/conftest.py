@@ -10,15 +10,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class SimServer:
-    """The simulated camera published over TCP by rgbd_sim_server."""
+    """The simulated camera published over TCP by network_sim_server."""
 
     def __init__(self, cti_path, port=0, options=()):
-        name = "rgbd_sim_server.exe" if os.name == "nt" else "rgbd_sim_server"
+        name = "network_sim_server.exe" if os.name == "nt" else "network_sim_server"
         self.process = subprocess.Popen(
             [str(Path(cti_path).with_name(name)), *options, "127.0.0.1", str(port)],
             stdout=subprocess.PIPE, text=True)
         line = self.process.stdout.readline()  # listening on 127.0.0.1 port N
-        assert line.startswith("listening"), "rgbd_sim_server did not start"
+        assert line.startswith("listening"), "network_sim_server did not start"
         self.port = int(line.split()[-1])
 
     def kill(self):
@@ -35,8 +35,8 @@ def cti_path():
         path = Path(configured)
         assert path.is_file(), f"RGBD_GENTL_CTI does not exist: {path}"
         return str(path.resolve())
-    found = sorted(ROOT.glob("build*/**/rgbd_gentl_producer.cti"), key=lambda p: p.stat().st_mtime)
-    assert found, "no rgbd_gentl_producer.cti below build*/: build the project first"
+    found = sorted(ROOT.glob("build*/**/network_gentl_producer.cti"), key=lambda p: p.stat().st_mtime)
+    assert found, "no network_gentl_producer.cti below build*/: build the project first"
     return str(found[-1])
 
 

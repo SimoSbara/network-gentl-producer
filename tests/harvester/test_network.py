@@ -74,7 +74,7 @@ def test_protocol(server):
         status, data = ask(control, HELLO, VERSION)
         version, busy, size = struct.unpack_from("<IIH", data)
         assert (status, version, busy) == (OK, 3, 0)
-        assert data[10:10 + size] == b"RGBD-SIM-0001"
+        assert data[10:10 + size] == b"SIM-0001"
 
         assert ask(control, READ, struct.pack("<QI", 0x1008, 4))[0] == ACCESS_DENIED  # not open
         status, reply = ask(control, OPEN)

@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.20)
 if(CMAKE_HOST_WIN32 AND NOT DEFINED VCPKG_TARGET_TRIPLET)
   set(VCPKG_TARGET_TRIPLET x64-windows-static CACHE STRING "Triplet of the vcpkg libraries")
 endif()
-project(rgbd_gentl_producer VERSION 0.1.0 LANGUAGES CXX)
+project(network_gentl_producer VERSION 0.1.0 LANGUAGES CXX)
 
 option(RGBD_BUILD_TESTS "Build the native tests" ON)
 option(RGBD_ASAN "Build with AddressSanitizer" OFF)
@@ -93,10 +93,10 @@ if(WIN32)
   target_link_libraries(rgbd_core PUBLIC ws2_32)
 endif()
 
-add_executable(rgbd_sim_server tools/sim_server.cpp)
-target_link_libraries(rgbd_sim_server PRIVATE rgbd_core ${turbojpeg})
+add_executable(network_sim_server tools/sim_server.cpp)
+target_link_libraries(network_sim_server PRIVATE rgbd_core ${turbojpeg})
 
-add_library(rgbd_gentl_producer MODULE
+add_library(network_gentl_producer MODULE
   src/gentl/DataStreamModule.cpp
   src/gentl/DeviceModule.cpp
   src/gentl/Exports.cpp
@@ -105,22 +105,22 @@ add_library(rgbd_gentl_producer MODULE
   src/gentl/Port.cpp
   src/gentl/SystemModule.cpp
   "${embedded_xml}")
-target_include_directories(rgbd_gentl_producer SYSTEM PRIVATE "${RGBD_GENTL_HEADER_DIR}")
-target_link_libraries(rgbd_gentl_producer PRIVATE rgbd_core ${CMAKE_DL_LIBS})
-set_target_properties(rgbd_gentl_producer PROPERTIES PREFIX "" SUFFIX ".cti")
+target_include_directories(network_gentl_producer SYSTEM PRIVATE "${RGBD_GENTL_HEADER_DIR}")
+target_link_libraries(network_gentl_producer PRIVATE rgbd_core ${CMAKE_DL_LIBS})
+set_target_properties(network_gentl_producer PROPERTIES PREFIX "" SUFFIX ".cti")
 if(WIN32)
   # The .def file is the only list of exports on Windows.
-  target_sources(rgbd_gentl_producer PRIVATE src/gentl/producer.def)
-  target_compile_definitions(rgbd_gentl_producer PRIVATE
+  target_sources(network_gentl_producer PRIVATE src/gentl/producer.def)
+  target_compile_definitions(network_gentl_producer PRIVATE
     GCTLI_NO_DECLSPEC_STATEMENTS)
 else()
   # Same policy as on Windows: a closed list of exports.
   # nodelete: Library::instance() is never destroyed, so the .cti stays mapped
   # after dlclose instead of leaking it at every load.
   set(version_script "${CMAKE_CURRENT_SOURCE_DIR}/src/gentl/producer.map")
-  target_link_options(rgbd_gentl_producer PRIVATE
+  target_link_options(network_gentl_producer PRIVATE
     "-Wl,--version-script=${version_script}" -Wl,--no-undefined-version -Wl,-z,nodelete)
-  set_target_properties(rgbd_gentl_producer PROPERTIES LINK_DEPENDS "${version_script}")
+  set_target_properties(network_gentl_producer PROPERTIES LINK_DEPENDS "${version_script}")
 endif()
 
 if(RGBD_BUILD_TESTS)
@@ -128,8 +128,8 @@ if(RGBD_BUILD_TESTS)
   add_executable(test_c_api tests/native/test_c_api.cpp)
   target_include_directories(test_c_api SYSTEM PRIVATE "${RGBD_GENTL_HEADER_DIR}")
   target_link_libraries(test_c_api PRIVATE rgbd_core ${CMAKE_DL_LIBS})
-  add_dependencies(test_c_api rgbd_gentl_producer)
-  add_test(NAME c_api COMMAND test_c_api "$<TARGET_FILE:rgbd_gentl_producer>")
-  add_test(NAME c_api_network COMMAND test_c_api "$<TARGET_FILE:rgbd_gentl_producer>" network)
+  add_dependencies(test_c_api network_gentl_producer)
+  add_test(NAME c_api COMMAND test_c_api "$<TARGET_FILE:network_gentl_producer>")
+  add_test(NAME c_api_network COMMAND test_c_api "$<TARGET_FILE:network_gentl_producer>" network)
   set_tests_properties(c_api c_api_network PROPERTIES TIMEOUT 60)
 endif()

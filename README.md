@@ -1,11 +1,11 @@
-# rgbd-gentl-producer
+# network-gentl-producer
 
 GenTL 1.6 producer (`.cti`) in C++17 for network cameras of any kind. It connects to
 them over TCP, with its own [protocol](docs/protocol.md); without any configured
 address it exposes a **simulated** one.
 
 ```
-sensor --> server of the camera --TCP--> rgbd_gentl_producer.cti --> GenICam application
+sensor --> server of the camera --TCP--> network_gentl_producer.cti --> GenICam application
 ```
 
 The producer knows nothing about the features of a camera. The server describes
@@ -42,7 +42,7 @@ the application, for example `192.168.1.50` or `192.168.1.50:48210,[fe80::1]`.
 The default port is 48210. Prefer numeric addresses: resolving a name can take
 longer than the timeout of the application.
 
-To try it without hardware, `rgbd_sim_server [--jpeg] [--xml FILE] [address] [port]`
+To try it without hardware, `network_sim_server [--jpeg] [--xml FILE] [address] [port]`
 publishes the simulated camera; it listens on 127.0.0.1 unless told otherwise.
 With `--jpeg` it sends the images compressed, with `--xml` its own
 description. The

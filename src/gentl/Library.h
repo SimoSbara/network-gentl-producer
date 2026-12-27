@@ -61,8 +61,8 @@ private:
 inline HandleRegistry& handles() { return Library::instance().handles(); }
 
 // Identity of the producer, used by the modules without their own.
-constexpr const char* kProducerVendor = "RGBD GenTL Project";
-constexpr const char* kProducerModel = "RGBD GenTL Producer";
+constexpr const char* kProducerVendor = "Network GenTL Project";
+constexpr const char* kProducerModel = "Network GenTL Producer";
 constexpr const char* kProducerVersion = RGBD_VERSION;
 
 // Full path of this library, UTF-8.

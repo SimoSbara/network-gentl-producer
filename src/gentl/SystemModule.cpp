@@ -37,9 +37,9 @@ std::string environmentVariable(const char* name) {
 std::vector<InterfaceDescriptor> createInterfaces() {
     auto endpoints = parseEndpoints(environmentVariable("RGBD_GENTL_DEVICES"));
     if (!endpoints.empty())
-        return {{"RGBD-NET", "RGBD network cameras",
+        return {{"NET", "Network cameras",
                  std::make_shared<NetworkBackend>(std::move(endpoints))}};
-    return {{"RGBD-SIM", "RGBD simulated cameras", std::make_shared<SimulatedBackend>()}};
+    return {{"SIM", "Simulated cameras", std::make_shared<SimulatedBackend>()}};
 }
 
 }  // namespace

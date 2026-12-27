@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Publishes the simulated camera over TCP, to try the network backend without
-// hardware:  rgbd_sim_server [--jpeg] [--xml FILE] [address] [port]
+// hardware:  network_sim_server [--jpeg] [--xml FILE] [address] [port]
 // With --jpeg the images are sent compressed and mirrored, as some cameras do.
 // With --xml it describes itself with that file, instead of the one of the producer.
 #include <algorithm>
@@ -130,7 +130,7 @@ int main(int argc, char** argv) {
     const char* host = argc > 1 ? argv[1] : "127.0.0.1";
     const long port = argc > 2 ? std::strtol(argv[2], nullptr, 10) : rgbd::net::kDefaultPort;
     if (argc > 3 || port < 0 || port > 65535) {
-        std::fprintf(stderr, "usage: rgbd_sim_server [--jpeg] [--xml FILE] [address] [port]\n");
+        std::fprintf(stderr, "usage: network_sim_server [--jpeg] [--xml FILE] [address] [port]\n");
         return 2;
     }
     std::signal(SIGINT, onSignal);

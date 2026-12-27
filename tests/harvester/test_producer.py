@@ -64,7 +64,7 @@ def test_load_and_unload_repeatedly(cti_path):
 
 def test_discovery(harvester):
     (info,) = harvester.device_info_list
-    assert info.id_ == "RGBD-SIM-0001"
+    assert info.id_ == "SIM-0001"
     assert info.serial_number == "SIM0001"
     assert info.model == "Simulated camera"
     assert info.tl_type == "Custom"
@@ -90,10 +90,10 @@ def test_local_module_features(acquirer, cti_path, backend):
     system = acquirer.system.node_map
     assert system.TLType.value == "Custom"
     assert system.TLPath.value.lower() == cti_path.lower()
-    assert system.InterfaceID.value == {"simulated": "RGBD-SIM", "network": "RGBD-NET"}[backend]
+    assert system.InterfaceID.value == {"simulated": "SIM", "network": "NET"}[backend]
     interface = acquirer.interface.node_map
     interface.DeviceUpdateList.execute()
-    assert interface.DeviceID.value == "RGBD-SIM-0001"
+    assert interface.DeviceID.value == "SIM-0001"
     assert interface.DeviceAccessStatus.value == "OpenReadWrite"
     device = acquirer.device.node_map
     assert device.DeviceSerialNumber.value == "SIM0001"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- Register addresses: src/backend/DeviceRegisters.h -->
-<RegisterDescription ModelName="Camera" VendorName="RgbdGenTL" ToolTip="Network camera without its own XML" StandardNameSpace="None" SchemaMajorVersion="1" SchemaMinorVersion="1" SchemaSubMinorVersion="0" MajorVersion="1" MinorVersion="0" SubMinorVersion="0" ProductGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F0A06" VersionGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F1A06" xmlns="http://www.genicam.org/GenApi/Version_1_1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.genicam.org/GenApi/Version_1_1 http://www.genicam.org/GenApi/GenApiSchema_Version_1_1.xsd">
+<RegisterDescription ModelName="Camera" VendorName="NetworkGenTL" ToolTip="Network camera without its own XML" StandardNameSpace="None" SchemaMajorVersion="1" SchemaMinorVersion="1" SchemaSubMinorVersion="0" MajorVersion="1" MinorVersion="0" SubMinorVersion="0" ProductGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F0A06" VersionGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F1A06" xmlns="http://www.genicam.org/GenApi/Version_1_1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.genicam.org/GenApi/Version_1_1 http://www.genicam.org/GenApi/GenApiSchema_Version_1_1.xsd">
   <Category Name="Root" NameSpace="Standard">
     <Visibility>Beginner</Visibility>
     <pFeature>DeviceControl</pFeature>

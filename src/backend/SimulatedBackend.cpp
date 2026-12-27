@@ -23,7 +23,7 @@ constexpr Clock::duration kFramePeriod =
     std::chrono::duration_cast<Clock::duration>(std::chrono::nanoseconds(1'000'000'000 / 30));
 
 const DeviceDescriptor& descriptor() {
-    static const DeviceDescriptor d{"RGBD-SIM-0001", "RGBD GenTL Project", "Simulated camera",
+    static const DeviceDescriptor d{"SIM-0001", "Network GenTL Project", "Simulated camera",
                                     "SIM0001", RGBD_VERSION, false};
     return d;
 }

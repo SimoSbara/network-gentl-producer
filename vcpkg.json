@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
-  "name": "rgbd-gentl-producer",
+  "name": "network-gentl-producer",
   "version": "0.1.0",
   "license": "Apache-2.0",
   "dependencies": ["libjpeg-turbo"]
