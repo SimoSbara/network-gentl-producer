@@ -52,6 +52,26 @@ If the connection is lost, waiting for a frame fails with `GC_ERR_IO`. Close the
 device and open it again to reconnect. With Harvester the first `destroy()` after
 a disconnection raises the same error, the second one releases the device.
 
+### Example: Balluff ImpactControlCenter
+
+GenTL applications look for the `.cti` files in the folders listed in
+`GENICAM_GENTL64_PATH`. From PowerShell, with the 64-bit version of
+[Impact Acquire](https://assets.balluff.com/documents/DRF_957356_AA_000/index.html)
+in its default folder:
+
+```powershell
+$env:GENICAM_GENTL64_PATH = "C:\path\to\network-gentl-producer\build\Release"
+$env:RGBD_GENTL_DEVICES = "192.168.1.50"    # leave it out for the simulated camera
+& "C:\Program Files\Balluff\ImpactAcquire\bin\x64\ImpactControlCenter.exe"
+```
+
+The variables are only valid in that window, and the application reads them when it
+starts. Close it before building the producer again: it keeps the `.cti` locked.
+
+Since version 3.0 cameras of other brands need a
+[Balluff license](https://assets.balluff.com/documents/DRF_957356_AA_000/LicensingThirdParty.html)
+after the first 200 images. A low frame rate makes them last longer.
+
 ## Testing
 
 ```
