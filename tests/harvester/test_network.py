@@ -10,10 +10,11 @@ import struct
 import threading
 import time
 
+import numpy as np
 import pytest
 from genicam.gentl import IoException
 from conftest import SimServer
-from test_producer import check_sequence, fetch_checked
+from test_producer import check_sequence, expected_image, fetch_checked
 
 HELLO, OPEN, READ, WRITE, CLOSE, ATTACH, FRAME = range(1, 8)
 OK, INVALID_ADDRESS, INVALID_VALUE, ACCESS_DENIED, BUSY, BAD_REQUEST, UNSUPPORTED = range(7)
@@ -180,7 +181,7 @@ def test_disconnection_and_recovery(cti_path, open_harvester):
 
 # --- Producer against a hostile camera ---------------------------------------
 
-def run_fake_camera(pipe, first_frame, hello):
+def run_fake_camera(pipe, first_frame, hello, payload):
     descriptor = VERSION + struct.pack("<I", 0) + b"".join(
         struct.pack("<H", len(s)) + s for s in (b"FAKE", b"V", b"M", b"S", b"1"))
 
@@ -193,8 +194,7 @@ def run_fake_camera(pipe, first_frame, hello):
                 reply = {HELLO: descriptor, OPEN: bytes(8)}.get(kind, b"")
                 if kind == READ:
                     address, size = struct.unpack("<QI", data)
-                    # A small payload: the frames below are allowed to be larger.
-                    reply = struct.pack("<I", {0x1010: 64}.get(address, 0)).ljust(size, b"\0")[:size]
+                    reply = struct.pack("<I", {0x1010: payload}.get(address, 0)).ljust(size, b"\0")[:size]
                 sock.sendall(message(kind, reply))
                 if kind == ATTACH:
                     sock.sendall(first_frame)
@@ -207,15 +207,18 @@ def run_fake_camera(pipe, first_frame, hello):
 
 
 @contextlib.contextmanager
-def fake_camera(first_frame=None, hello=None):
+def fake_camera(first_frame=None, hello=None, payload=64):
     """Answers like a camera, then sends `first_frame` and closes the stream.
+
+    `payload` is the announced size: the frames are allowed to be larger.
 
     It needs its own process: the producer is called holding the lock of the
     Python interpreter, so a thread here could not answer.
     """
     context = multiprocessing.get_context("spawn")
     pipe, child = context.Pipe()
-    process = context.Process(target=run_fake_camera, args=(child, first_frame, hello), daemon=True)
+    process = context.Process(target=run_fake_camera, args=(child, first_frame, hello, payload),
+                              daemon=True)
     process.start()
     try:
         assert pipe.poll(20), "the fake camera did not start"
@@ -225,9 +228,13 @@ def fake_camera(first_frame=None, hello=None):
         process.join()
 
 
-def frame(width, height, pixel_format=0x01100007, size=None, body=None):
+RGB8 = 0x02180014
+
+
+def frame(width, height, pixel_format=0x01100007, size=None, body=None, encoding=0, frame_id=1):
     size = width * height * 2 if size is None else size
-    return message(FRAME, struct.pack("<QQIIII", 1, 1, pixel_format, width, height, 0) +
+    return message(FRAME, struct.pack("<QQIIII", frame_id, 1, pixel_format, width, height,
+                                      encoding) +
                    (bytes(size) if body is None else body))
 
 
@@ -241,11 +248,15 @@ def test_invalid_hello(open_harvester, hello):
         assert open_harvester(address).device_info_list == []
 
 
-@pytest.mark.parametrize("data", ids=range(10), argvalues=[
+@pytest.mark.parametrize("data", ids=range(15), argvalues=[
     b"garbage garbage", message(HELLO), message(FRAME, b"short"),
     frame(0, 0), frame(8, 0, size=0), frame(8, 4, size=60), frame(8, 4, pixel_format=0),
     frame(0xFFFFFFFF, 0xFFFFFFFF, size=8), frame(8, 4)[:-10],
     b"RGBD" + struct.pack("<HHI", FRAME, OK, 0xFFFFFFFF),
+    # Encodings: unknown, not of an RGB8 image, empty, too large, without the right to be raw.
+    frame(8, 4, RGB8, body=b"x" * 96, encoding=3), frame(8, 4, body=b"x" * 64, encoding=1),
+    frame(8, 4, RGB8, body=b"", encoding=1), frame(0xFFFF, 0xFFFF, RGB8, body=b"x", encoding=2),
+    frame(8, 4, RGB8, body=b"x" * 50, encoding=0),
 ])
 def test_invalid_frame(open_harvester, data):
     with fake_camera(first_frame=data) as address:
@@ -264,3 +275,81 @@ def test_frame_larger_than_the_buffers(open_harvester):
         with ia.fetch(timeout=5) as buffer:  # Harvester skips the incomplete one
             assert buffer.payload.components[0].width == 8
         ia.destroy()
+
+
+# --- Compressed colour --------------------------------------------------------
+
+@pytest.fixture
+def jpeg_server(cti_path):
+    s = SimServer(cti_path, options=["--jpeg"])
+    yield s
+    s.kill()
+
+
+def test_jpeg_colour(jpeg_server, open_harvester):
+    ia = open_harvester(f"127.0.0.1:{jpeg_server.port}").create(0)
+    ia.remote_device.node_map.ComponentSelector.value = "Intensity"
+    ia.start()
+    for _ in range(20):
+        with ia.fetch(timeout=3) as buffer:
+            component = buffer.payload.components[0]
+            assert component.data_format == "RGB8"
+            assert (component.width, component.height) == (960, 540)
+            image = component.data.reshape(540, 960, 3).astype(int)
+            expected = expected_image("Intensity", buffer.module.frame_id)
+            assert np.abs(image - expected).mean() < 2  # a mirrored image is above 60
+    ia.stop()
+    # The other components are not compressed.
+    ia.remote_device.node_map.ComponentSelector.value = "Range"
+    ia.start()
+    fetch_checked(ia)
+    ia.destroy()
+
+
+def capture_jpeg(server):
+    """The body of a colour frame, as it travels."""
+    with connect(server) as control, connect(server) as stream:
+        token = ask(control, OPEN)[1]
+        assert ask(control, WRITE, struct.pack("<QI", 0x1000, 0))[0] == OK
+        assert ask(stream, ATTACH, token)[0] == OK
+        assert ask(control, WRITE, struct.pack("<QI", 0x2000, 1))[0] == OK
+        _, _, data = receive_message(stream)
+        assert struct.unpack_from("<IIII", data, 16) == (RGB8, 960, 540, 2)
+        assert data[32:34] == b"\xff\xd8"
+        return data[32:]
+
+
+def test_damaged_jpeg_loses_only_its_frame(jpeg_server, open_harvester):
+    jpeg = capture_jpeg(jpeg_server)
+    noise = bytearray(jpeg)
+    noise[2:2000] = bytes(1998)
+    damaged = [jpeg[:len(jpeg) // 2], jpeg[:100], b"x", bytes(noise)]
+    frames = b"".join(frame(960, 540, RGB8, body=body, encoding=2, frame_id=i + 1)
+                      for i, body in enumerate(damaged))
+    frames += frame(480, 270, RGB8, body=jpeg, encoding=2, frame_id=5)  # another size
+    frames += frame(960, 540, RGB8, body=jpeg, encoding=1, frame_id=6)
+    with fake_camera(first_frame=frames, payload=960 * 540 * 3) as address:
+        ia = open_harvester(address).create(0)
+        ia.num_buffers = 8  # the frames arrive all together
+        ia.start()
+        with ia.fetch(timeout=5) as buffer:  # Harvester skips the incomplete ones
+            assert buffer.module.frame_id == 6
+        ia.destroy()
+
+
+def test_jpeg_larger_than_the_buffers(jpeg_server, open_harvester):
+    jpeg = capture_jpeg(jpeg_server)
+    frames = frame(960, 540, RGB8, body=jpeg, encoding=2) + frame(8, 4)
+    with fake_camera(first_frame=frames) as address:
+        ia = open_harvester(address).create(0)
+        ia.start()
+        with ia.fetch(timeout=5) as buffer:
+            assert buffer.payload.components[0].width == 8
+        ia.destroy()
+
+
+def test_other_protocol_version_is_ignored(open_harvester):
+    descriptor = struct.pack("<II", 1, 0) + b"".join(
+        struct.pack("<H", len(s)) + s for s in (b"OLD", b"V", b"M", b"S", b"1"))
+    with fake_camera(hello=message(HELLO, descriptor)) as address:
+        assert open_harvester(address).device_info_list == []

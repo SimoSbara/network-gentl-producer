@@ -94,7 +94,7 @@ if(WIN32)
 endif()
 
 add_executable(rgbd_sim_server tools/sim_server.cpp)
-target_link_libraries(rgbd_sim_server PRIVATE rgbd_core)
+target_link_libraries(rgbd_sim_server PRIVATE rgbd_core ${turbojpeg})
 
 add_library(rgbd_gentl_producer MODULE
   src/gentl/DataStreamModule.cpp
