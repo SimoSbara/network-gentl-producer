@@ -1,4 +1,4 @@
-# Camera protocol, version 1
+# Camera protocol, version 2
 
 Protocol between the producer (client) and the camera (server), designed for
 this project. The camera listens on one TCP port, 48210 by default.
@@ -74,8 +74,16 @@ A string is a u16 length in bytes followed by UTF-8 text without terminator.
 | 16 | u32 | pixel format, PFNC 32-bit value |
 | 20 | u32 | width, 1 to 65535 |
 | 24 | u32 | height, 1 to 65535 |
-| 28 | u32 | reserved, 0 |
-| 32 | bytes | pixels, without padding; at most 64 MiB |
+| 28 | u32 | encoding of the pixels, see below |
+| 32 | bytes | pixels, without padding; at most 64 MiB, also when decoded |
+
+| Encoding | Meaning |
+|---|---|
+| 0 | none: the size must match the pixel format, width and height |
+| 1 | JPEG of that width and height; the pixel format must be `RGB8` |
+| 2 | the same, but the client must flip the decoded image left to right |
+
+The client drops a JPEG that it cannot decode as an incomplete frame.
 
 A camera that cannot send a frame in time skips it instead of queueing it.
 

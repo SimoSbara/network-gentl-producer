@@ -7,6 +7,7 @@
 #include <thread>
 
 #include "common/Error.h"
+#include "net/JpegDecoder.h"
 #include "net/Protocol.h"
 
 namespace rgbd {
@@ -96,11 +97,13 @@ public:
         Bytes data(net::kFrameHeaderSize);
         stream_.receive(data.data(), data.size(), kFrameTimeout);
         info = net::decodeFrameInfo(data, header.size - net::kFrameHeaderSize);
-        left_ = info.payloadSize;
+        left_ = info.transferSize();
+        frame_ = info;
         return true;
     }
 
     std::size_t readPayload(std::uint8_t* dst, std::size_t capacity) override {
+        if (frame_.encoding != Encoding::None) return readJpeg(dst, capacity);
         const std::size_t count = std::min(capacity, left_);
         stream_.receive(dst, count, kFrameTimeout);
         left_ -= count;
@@ -119,6 +122,23 @@ public:
 
 private:
     Socket connect() const { return Socket::connect(endpoint_.host, endpoint_.port, kConnectTimeout); }
+
+    // A damaged image stores nothing: the frame is incomplete, the stream goes on.
+    std::size_t readJpeg(std::uint8_t* dst, std::size_t capacity) {
+        jpeg_.resize(left_);
+        stream_.receive(jpeg_.data(), jpeg_.size(), kFrameTimeout);
+        left_ = 0;
+        const bool mirrored = frame_.encoding == Encoding::JpegMirrored;
+        const auto decode = [&](std::uint8_t* pixels) {
+            return decoder_.decode(jpeg_.data(), jpeg_.size(), frame_.width, frame_.height, mirrored,
+                                   pixels);
+        };
+        if (capacity >= frame_.payloadSize) return decode(dst) ? frame_.payloadSize : 0;
+        Bytes pixels(frame_.payloadSize);
+        if (!decode(pixels.data())) return 0;
+        std::copy_n(pixels.begin(), capacity, dst);
+        return capacity;
+    }
 
     Bytes control(MessageType type, const Bytes& payload) {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -140,6 +160,9 @@ private:
     // Used only by the acquisition thread, or while it is not running.
     Socket stream_;
     std::size_t left_ = 0;  // bytes of the current frame still to be received
+    FrameInfo frame_;
+    Bytes jpeg_;
+    net::JpegDecoder decoder_;
 };
 
 }  // namespace

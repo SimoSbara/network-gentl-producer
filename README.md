@@ -9,20 +9,28 @@ It connects to the cameras over TCP; without any configured address it exposes a
 |---|---|---|
 | `Range` (default) | `Coord3D_C16`, millimetres, 0 = invalid | 512x424 |
 | `Infrared` | `Mono16` | 512x424 |
-| `Intensity` | `RGB8` | 960x540 |
+| `Intensity` | `RGB8` | 960x540, or that of the camera |
 
 `AcquisitionFrameRate` goes from 1 to 30 Hz. Depth values outside
 `DepthRangeMin`..`DepthRangeMax` (custom features, 0 to 8000 mm) are set to 0.
 
+A camera can send its colour images as JPEG, to use less bandwidth: the producer
+decodes them, and the application always receives `RGB8`.
+
 ## Building
 
-You need CMake 3.20+ and a 64-bit C++17 compiler.
+You need CMake 3.20+, a 64-bit C++17 compiler and libjpeg-turbo. On Windows
+[vcpkg](https://github.com/microsoft/vcpkg) builds it during the first
+configuration, and it becomes part of the `.cti`:
 
 ```
 cmake -P cmake/FetchGenTLHeader.cmake      # only once, downloads about 130 MB
-cmake -S . -B build
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake
 cmake --build build --config Release
 ```
+
+A `build` folder made without vcpkg must be configured again with `--fresh`. On
+Debian install `libturbojpeg0-dev` and leave out the toolchain file.
 
 If you already have the GenICam package on disk:
 `cmake -DPACKAGE=path/to/package.zip -P cmake/FetchGenTLHeader.cmake`.
@@ -72,3 +80,9 @@ extracts it, unmodified, from the
 [official GenICam package](https://www.emva.org/standards-technology/genicam/genicam-downloads/).
 References: [GenTL 1.6](https://www.emva.org/wp-content/uploads/GenICam_GenTL_1_6.pdf),
 [GenICam license](https://emva.org/wp-content/uploads/GenICam_License_20231009.pdf).
+
+libjpeg-turbo is not included either; its
+[licenses](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/main/LICENSE.md)
+are the IJG and the BSD 3-Clause ones. Whoever distributes a compiled `.cti` must
+follow them: this software is based in part on the work of the Independent JPEG
+Group.

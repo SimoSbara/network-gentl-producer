@@ -19,13 +19,28 @@ struct DeviceDescriptor {
     bool busy = false;  // open in another application
 };
 
+// How a camera sends the pixels of a frame. The values are those of the protocol.
+enum class Encoding : std::uint32_t {
+    None = 0,
+    Jpeg = 1,          // of an RGB8 image
+    JpegMirrored = 2,  // the same, to be flipped left to right after decoding
+};
+
 struct FrameInfo {
     std::uint64_t frameId = 0;
     std::uint64_t timestampNs = 0;
     std::uint32_t pixelFormat = 0;  // PFNC 32-bit value
     std::uint32_t width = 0;
     std::uint32_t height = 0;
-    std::size_t payloadSize = 0;
+    std::size_t payloadSize = 0;  // of the pixels, decoded
+    // Only between a camera and DeviceServer: the sessions given to the GenTL
+    // modules decode the pixels.
+    Encoding encoding = Encoding::None;
+    std::size_t encodedSize = 0;  // unless the encoding is None
+
+    std::size_t transferSize() const {
+        return encoding == Encoding::None ? payloadSize : encodedSize;
+    }
 };
 
 // An open device. Errors are reported by throwing rgbd::Error.

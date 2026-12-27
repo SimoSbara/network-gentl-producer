@@ -204,7 +204,7 @@ void DeviceServer::stream(Socket& socket, std::uint64_t token) {
             }
             FrameInfo info;
             if (!session->waitFrame(info, kFramePollTime)) continue;
-            pixels.resize(info.payloadSize);
+            pixels.resize(info.transferSize());
             if (session->readPayload(pixels.data(), pixels.size()) != pixels.size()) continue;
             Bytes head = encodeHeader({MessageType::Frame, Status::Ok, kFrameHeaderSize + pixels.size()});
             const Bytes frameHeader = encodeFrameInfo(info);

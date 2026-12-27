@@ -17,7 +17,7 @@ from test_producer import check_sequence, fetch_checked
 
 HELLO, OPEN, READ, WRITE, CLOSE, ATTACH, FRAME = range(1, 8)
 OK, INVALID_ADDRESS, INVALID_VALUE, ACCESS_DENIED, BUSY, BAD_REQUEST, UNSUPPORTED = range(7)
-VERSION = struct.pack("<I", 1)
+VERSION = struct.pack("<I", 2)
 
 
 def message(kind, payload=b"", status=OK):
@@ -68,7 +68,7 @@ def test_protocol(server):
     with connect(server, greet=False) as control, connect(server) as stream:
         status, data = ask(control, HELLO, VERSION)
         version, busy, size = struct.unpack_from("<IIH", data)
-        assert (status, version, busy) == (OK, 1, 0)
+        assert (status, version, busy) == (OK, 2, 0)
         assert data[10:10 + size] == b"RGBD-SIM-0001"
 
         assert ask(control, READ, struct.pack("<QI", 0x1008, 4))[0] == ACCESS_DENIED  # not open

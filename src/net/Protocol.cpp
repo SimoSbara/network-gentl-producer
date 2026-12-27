@@ -3,6 +3,8 @@
 
 #include <cstring>
 
+#include "backend/DeviceRegisters.h"
+
 namespace rgbd::net {
 namespace {
 
@@ -130,11 +132,12 @@ DeviceDescriptor decodeDescriptor(Reader& reader) {
 Bytes encodeFrameInfo(const FrameInfo& info) {
     Writer writer;
     writer.u64(info.frameId).u64(info.timestampNs);
-    writer.u32(info.pixelFormat).u32(info.width).u32(info.height).u32(0);
+    writer.u32(info.pixelFormat).u32(info.width).u32(info.height);
+    writer.u32(static_cast<std::uint32_t>(info.encoding));
     return writer.data();
 }
 
-FrameInfo decodeFrameInfo(const Bytes& data, std::size_t payloadSize) {
+FrameInfo decodeFrameInfo(const Bytes& data, std::size_t transferSize) {
     Reader reader(data);
     FrameInfo info;
     info.frameId = reader.u64();
@@ -142,12 +145,24 @@ FrameInfo decodeFrameInfo(const Bytes& data, std::size_t payloadSize) {
     info.pixelFormat = reader.u32();
     info.width = reader.u32();
     info.height = reader.u32();
-    info.payloadSize = payloadSize;
+    const std::uint32_t encoding = reader.u32();
     // Bits 16-23 of a PFNC value are the bits per pixel.
     const std::uint64_t bits = (info.pixelFormat >> 16) & 0xFF;
     if (info.width == 0 || info.height == 0 || info.width > 0xFFFF || info.height > 0xFFFF ||
-        bits == 0 || bits * info.width * info.height != 8ULL * payloadSize)
+        bits == 0)
         malformed("inconsistent frame");
+    const std::uint64_t pixelBits = bits * info.width * info.height;
+    if (encoding == static_cast<std::uint32_t>(Encoding::None)) {
+        if (pixelBits != 8ULL * transferSize) malformed("inconsistent frame");
+        info.payloadSize = transferSize;
+        return info;
+    }
+    if (encoding > static_cast<std::uint32_t>(Encoding::JpegMirrored) ||
+        info.pixelFormat != reg::kPfncRGB8 || transferSize == 0 || pixelBits > 8ULL * kMaxFrameSize)
+        malformed("unsupported encoding");
+    info.encoding = static_cast<Encoding>(encoding);
+    info.payloadSize = static_cast<std::size_t>(pixelBits / 8);
+    info.encodedSize = transferSize;
     return info;
 }
 

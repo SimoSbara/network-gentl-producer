@@ -13,7 +13,7 @@
 // Our own protocol between the producer and the camera: see docs/protocol.md.
 namespace rgbd::net {
 
-constexpr std::uint32_t kProtocolVersion = 1;
+constexpr std::uint32_t kProtocolVersion = 2;
 constexpr std::uint16_t kDefaultPort = 48210;
 constexpr std::size_t kHeaderSize = 12;
 constexpr std::size_t kFrameHeaderSize = 32;
@@ -97,6 +97,6 @@ DeviceDescriptor decodeDescriptor(Reader& reader);
 
 Bytes encodeFrameInfo(const FrameInfo& info);
 // Validates every field: the GenTL layer trusts them.
-FrameInfo decodeFrameInfo(const Bytes& data, std::size_t payloadSize);
+FrameInfo decodeFrameInfo(const Bytes& data, std::size_t transferSize);
 
 }  // namespace rgbd::net

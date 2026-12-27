@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 cmake_minimum_required(VERSION 3.20)
+# The .cti must be a single file: static libraries and, below, a static CRT.
+if(CMAKE_HOST_WIN32 AND NOT DEFINED VCPKG_TARGET_TRIPLET)
+  set(VCPKG_TARGET_TRIPLET x64-windows-static CACHE STRING "Triplet of the vcpkg libraries")
+endif()
 project(rgbd_gentl_producer VERSION 0.1.0 LANGUAGES CXX)
 
 option(RGBD_BUILD_TESTS "Build the native tests" ON)
@@ -46,6 +50,19 @@ endif()
 
 find_package(Threads REQUIRED)
 
+# TurboJPEG, static if possible. The package of Debian has no CMake files.
+find_package(libjpeg-turbo CONFIG QUIET)
+if(TARGET libjpeg-turbo::turbojpeg-static)
+  set(turbojpeg libjpeg-turbo::turbojpeg-static)
+else()
+  find_path(TurboJPEG_INCLUDE_DIR turbojpeg.h REQUIRED)
+  find_library(TurboJPEG_LIBRARY NAMES libturbojpeg.a turbojpeg REQUIRED)
+  add_library(turbojpeg_system INTERFACE)
+  target_include_directories(turbojpeg_system SYSTEM INTERFACE "${TurboJPEG_INCLUDE_DIR}")
+  target_link_libraries(turbojpeg_system INTERFACE "${TurboJPEG_LIBRARY}")
+  set(turbojpeg turbojpeg_system)
+endif()
+
 set(xml_names remote_device system interface device datastream)
 list(TRANSFORM xml_names REPLACE "(.+)" "${CMAKE_CURRENT_SOURCE_DIR}/xml/\\1.xml" OUTPUT_VARIABLE xml_files)
 string(REPLACE ";" "," xml_names_arg "${xml_names}")
@@ -64,12 +81,13 @@ add_library(rgbd_core STATIC
   src/backend/SimulatedBackend.cpp
   src/common/RegisterMap.cpp
   src/net/DeviceServer.cpp
+  src/net/JpegDecoder.cpp
   src/net/Protocol.cpp
   src/net/Socket.cpp)
 set_target_properties(rgbd_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(rgbd_core PUBLIC src)
 target_compile_definitions(rgbd_core PUBLIC RGBD_VERSION="${PROJECT_VERSION}")
-target_link_libraries(rgbd_core PUBLIC Threads::Threads)
+target_link_libraries(rgbd_core PUBLIC Threads::Threads PRIVATE ${turbojpeg})
 if(WIN32)
   target_compile_definitions(rgbd_core PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX)
   target_link_libraries(rgbd_core PUBLIC ws2_32)
