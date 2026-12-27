@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Publishes the simulated camera over TCP, to try the network backend without
-// hardware:  rgbd_sim_server [--jpeg] [address] [port]
+// hardware:  rgbd_sim_server [--jpeg] [--xml FILE] [address] [port]
 // With --jpeg the colour images are sent as a Kinect does: JPEG and mirrored.
+// With --xml it describes itself with that file, instead of the one of the producer.
 #include <algorithm>
 #include <chrono>
 #include <csignal>
@@ -11,6 +12,10 @@
 #include <cstring>
 #include <exception>
 #include <memory>
+#include <fstream>
+#include <iterator>
+#include <stdexcept>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -25,14 +30,16 @@ namespace {
 volatile std::sig_atomic_t g_stop = 0;
 void onSignal(int) { g_stop = 1; }
 
-class JpegSession : public rgbd::IDeviceSession {
+class DecoratedSession : public rgbd::IDeviceSession {
 public:
-    explicit JpegSession(std::unique_ptr<rgbd::IDeviceSession> source) : source_(std::move(source)) {}
-    ~JpegSession() override {
+    DecoratedSession(std::unique_ptr<rgbd::IDeviceSession> source, bool jpeg, std::string xml)
+        : source_(std::move(source)), useJpeg_(jpeg), xml_(std::move(xml)) {}
+    ~DecoratedSession() override {
         tjFree(jpeg_);
         tjDestroy(handle_);
     }
 
+    std::string xml() override { return xml_; }
     void readRegisters(std::uint64_t address, void* dst, std::size_t size) override {
         source_->readRegisters(address, dst, size);
     }
@@ -45,7 +52,7 @@ public:
     bool waitFrame(rgbd::FrameInfo& info, std::chrono::milliseconds timeout) override {
         encoded_ = false;
         if (!source_->waitFrame(info, timeout)) return false;
-        if (info.pixelFormat != rgbd::reg::kPfncRGB8) return true;
+        if (!useJpeg_ || info.pixelFormat != rgbd::reg::kPfncRGB8) return true;
         std::vector<std::uint8_t> pixels(info.payloadSize);
         std::vector<std::uint8_t> mirrored(info.payloadSize);
         source_->readPayload(pixels.data(), pixels.size());
@@ -73,43 +80,63 @@ public:
 
 private:
     const std::unique_ptr<rgbd::IDeviceSession> source_;
+    const bool useJpeg_;
+    const std::string xml_;
     const tjhandle handle_ = tjInitCompress();
     unsigned char* jpeg_ = nullptr;
     unsigned long size_ = 0;
     bool encoded_ = false;
 };
 
-class JpegBackend : public rgbd::IDeviceBackend {
+class DecoratedBackend : public rgbd::IDeviceBackend {
 public:
+    DecoratedBackend(bool jpeg, std::string xml) : jpeg_(jpeg), xml_(std::move(xml)) {}
+
     std::vector<rgbd::DeviceDescriptor> discover(std::chrono::milliseconds timeout) override {
         return source_.discover(timeout);
     }
     std::unique_ptr<rgbd::IDeviceSession> open(const std::string& deviceId) override {
-        return std::make_unique<JpegSession>(source_.open(deviceId));
+        return std::make_unique<DecoratedSession>(source_.open(deviceId), jpeg_, xml_);
     }
 
 private:
+    const bool jpeg_;
+    const std::string xml_;
     rgbd::SimulatedBackend source_;
 };
+
+std::string readFile(const char* path) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file) throw std::runtime_error(std::string("cannot read ") + path);
+    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
-    const bool jpeg = argc > 1 && std::strcmp(argv[1], "--jpeg") == 0;
-    if (jpeg) {
-        --argc;
-        ++argv;
+    bool jpeg = false;
+    const char* xmlPath = nullptr;
+    while (argc > 1) {
+        const bool isXml = std::strcmp(argv[1], "--xml") == 0 && argc > 2;
+        if (isXml)
+            xmlPath = argv[2];
+        else if (std::strcmp(argv[1], "--jpeg") == 0)
+            jpeg = true;
+        else
+            break;
+        argc -= isXml ? 2 : 1;
+        argv += isXml ? 2 : 1;
     }
     const char* host = argc > 1 ? argv[1] : "127.0.0.1";
     const long port = argc > 2 ? std::strtol(argv[2], nullptr, 10) : rgbd::net::kDefaultPort;
     if (argc > 3 || port < 0 || port > 65535) {
-        std::fprintf(stderr, "usage: rgbd_sim_server [--jpeg] [address] [port]\n");
+        std::fprintf(stderr, "usage: rgbd_sim_server [--jpeg] [--xml FILE] [address] [port]\n");
         return 2;
     }
     std::signal(SIGINT, onSignal);
     std::signal(SIGTERM, onSignal);
     try {
-        std::shared_ptr<rgbd::IDeviceBackend> backend = std::make_shared<rgbd::SimulatedBackend>();
-        if (jpeg) backend = std::make_shared<JpegBackend>();
+        const auto backend = std::make_shared<DecoratedBackend>(jpeg, xmlPath ? readFile(xmlPath) : "");
         rgbd::net::DeviceServer server(backend, host, static_cast<std::uint16_t>(port));
         std::printf("listening on %s port %u\n", host, static_cast<unsigned>(server.port()));
         std::fflush(stdout);

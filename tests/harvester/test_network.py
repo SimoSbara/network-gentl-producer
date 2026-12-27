@@ -4,11 +4,13 @@
 The messages are written by hand from docs/protocol.md, on purpose.
 """
 import contextlib
+import hashlib
 import multiprocessing
 import socket
 import struct
 import threading
 import time
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -18,7 +20,8 @@ from test_producer import check_sequence, expected_image, fetch_checked
 
 HELLO, OPEN, READ, WRITE, CLOSE, ATTACH, FRAME = range(1, 8)
 OK, INVALID_ADDRESS, INVALID_VALUE, ACCESS_DENIED, BUSY, BAD_REQUEST, UNSUPPORTED = range(7)
-VERSION = struct.pack("<I", 2)
+XML_BASE = 0x10000000
+VERSION = struct.pack("<I", 3)
 
 
 def message(kind, payload=b"", status=OK):
@@ -69,12 +72,13 @@ def test_protocol(server):
     with connect(server, greet=False) as control, connect(server) as stream:
         status, data = ask(control, HELLO, VERSION)
         version, busy, size = struct.unpack_from("<IIH", data)
-        assert (status, version, busy) == (OK, 2, 0)
+        assert (status, version, busy) == (OK, 3, 0)
         assert data[10:10 + size] == b"RGBD-SIM-0001"
 
         assert ask(control, READ, struct.pack("<QI", 0x1008, 4))[0] == ACCESS_DENIED  # not open
-        status, token = ask(control, OPEN)
-        assert (status, len(token)) == (OK, 8)
+        status, reply = ask(control, OPEN)
+        assert (status, len(reply), reply[8:]) == (OK, 12, bytes(4))  # no XML
+        token = reply[:8]
         assert ask(control, READ, struct.pack("<QI", 0x1008, 8)) == (OK, struct.pack("<II", 512, 424))
         assert ask(control, READ, struct.pack("<QI", 0, 4))[0] == INVALID_ADDRESS
         assert ask(control, READ, struct.pack("<QI", 0x1008, 1 << 31))[0] == INVALID_ADDRESS
@@ -181,7 +185,7 @@ def test_disconnection_and_recovery(cti_path, open_harvester):
 
 # --- Producer against a hostile camera ---------------------------------------
 
-def run_fake_camera(pipe, first_frame, hello, payload):
+def run_fake_camera(pipe, first_frame, hello, payload, xml_size, xml):
     descriptor = VERSION + struct.pack("<I", 0) + b"".join(
         struct.pack("<H", len(s)) + s for s in (b"FAKE", b"V", b"M", b"S", b"1"))
 
@@ -191,9 +195,15 @@ def run_fake_camera(pipe, first_frame, hello, payload):
                 kind, _, data = receive_message(sock)
                 if kind == HELLO and hello is not None:
                     return sock.sendall(hello)
-                reply = {HELLO: descriptor, OPEN: bytes(8)}.get(kind, b"")
+                reply = {HELLO: descriptor, OPEN: bytes(8) + struct.pack("<I", xml_size)}.get(kind, b"")
                 if kind == READ:
                     address, size = struct.unpack("<QI", data)
+                    if address >= XML_BASE:
+                        if xml is None:
+                            return sock.sendall(message(kind, status=INVALID_ADDRESS))
+                        offset = address - XML_BASE
+                        sock.sendall(message(kind, xml[offset:offset + size]))
+                        continue
                     reply = struct.pack("<I", {0x1010: payload}.get(address, 0)).ljust(size, b"\0")[:size]
                 sock.sendall(message(kind, reply))
                 if kind == ATTACH:
@@ -207,7 +217,7 @@ def run_fake_camera(pipe, first_frame, hello, payload):
 
 
 @contextlib.contextmanager
-def fake_camera(first_frame=None, hello=None, payload=64):
+def fake_camera(first_frame=None, hello=None, payload=64, xml_size=0, xml=None):
     """Answers like a camera, then sends `first_frame` and closes the stream.
 
     `payload` is the announced size: the frames are allowed to be larger.
@@ -217,7 +227,7 @@ def fake_camera(first_frame=None, hello=None, payload=64):
     """
     context = multiprocessing.get_context("spawn")
     pipe, child = context.Pipe()
-    process = context.Process(target=run_fake_camera, args=(child, first_frame, hello, payload),
+    process = context.Process(target=run_fake_camera, args=(child, first_frame, hello, payload, xml_size, xml),
                               daemon=True)
     process.start()
     try:
@@ -309,7 +319,7 @@ def test_jpeg_colour(jpeg_server, open_harvester):
 def capture_jpeg(server):
     """The body of a colour frame, as it travels."""
     with connect(server) as control, connect(server) as stream:
-        token = ask(control, OPEN)[1]
+        token = ask(control, OPEN)[1][:8]
         assert ask(control, WRITE, struct.pack("<QI", 0x1000, 0))[0] == OK
         assert ask(stream, ATTACH, token)[0] == OK
         assert ask(control, WRITE, struct.pack("<QI", 0x2000, 1))[0] == OK
@@ -353,3 +363,50 @@ def test_other_protocol_version_is_ignored(open_harvester):
         struct.pack("<H", len(s)) + s for s in (b"OLD", b"V", b"M", b"S", b"1"))
     with fake_camera(hello=message(HELLO, descriptor)) as address:
         assert open_harvester(address).device_info_list == []
+
+
+# --- XML of the camera --------------------------------------------------------
+
+@pytest.mark.parametrize("own", [False, True])
+def test_camera_with_its_own_xml(cti_path, open_harvester, tmp_path, own):
+    base = (Path(__file__).parents[2] / "xml" / "remote_device.xml").read_text("utf-8")
+    end = "</RegisterDescription>"
+    assert "<pFeature>Width</pFeature>" in base
+    xml = (base.replace("<pFeature>Width</pFeature>",
+                        "<pFeature>Width</pFeature><pFeature>OnlyHere</pFeature>", 1)
+           .replace(end, '<Integer Name="OnlyHere" NameSpace="Custom"><Value>42</Value></Integer>\n'
+                    f"<!-- {'x' * 100000} -->\n{end}")).encode()  # longer than one message
+    path = tmp_path / "camera.xml"
+    path.write_bytes(xml)
+    server = SimServer(cti_path, options=["--xml", str(path)] if own else [])
+    try:
+        ia = open_harvester(f"127.0.0.1:{server.port}").create(0)
+        node_map = ia.remote_device.node_map
+        assert hasattr(node_map, "OnlyHere") == own
+        url = ia.remote_device.port.url_info_list[0]
+        # The name depends on the content: applications can cache the files by name.
+        digest = hashlib.sha1(xml)
+        assert (url.file_name == f"camera_{digest.hexdigest()[:8]}.xml") == own
+        if own:
+            assert node_map.OnlyHere.value == 42
+            assert url.file_size == len(xml)
+            sha1 = bytes(20)  # the binding writes into it
+            url.get_file_sha1_hash(sha1)
+            assert sha1 == digest.digest()
+        ia.start()
+        fetch_checked(ia)
+        ia.destroy()
+    finally:
+        server.kill()
+
+
+@pytest.mark.parametrize("size, xml", ids=["huge", "refused", "short"], argvalues=[
+    (0xFFFFFFFF, None), (1000, None), (1000, b"<?xml"),
+])
+def test_unreadable_xml(open_harvester, size, xml):
+    with fake_camera(xml_size=size, xml=xml) as address:
+        h = open_harvester(address)
+        with pytest.raises(Exception):
+            h.create(0)
+        h.update()  # the producer still works
+        assert len(h.device_info_list) == 1

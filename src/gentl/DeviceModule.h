@@ -11,7 +11,8 @@ namespace rgbd {
 
 class DataStreamModule;
 
-// Port of the camera itself: registers go to the backend, the XML is ours.
+// Port of the camera itself: registers go to the backend, its XML is
+// already here.
 class RemoteDevicePort : public Port {
 public:
     RemoteDevicePort(const DeviceDescriptor& descriptor, std::shared_ptr<IDeviceSession> session,

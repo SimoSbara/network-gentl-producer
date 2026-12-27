@@ -3,6 +3,8 @@
 
 #include <random>
 
+#include "backend/DeviceRegisters.h"
+
 namespace rgbd::net {
 namespace {
 
@@ -127,16 +129,23 @@ Bytes DeviceServer::handle(MessageType type, const Bytes& payload, bool& isOwner
     if (type == MessageType::Open) {
         const std::uint64_t token = openSession();
         isOwner = true;
-        return Writer().u64(token).data();
+        return Writer().u64(token).u32(static_cast<std::uint32_t>(xml_.size())).data();
     }
     if (!isOwner) throw Error(ErrorCode::AccessDenied, "the camera is not open");
     Reader reader(payload);
     switch (type) {
-        // session_ is only replaced by the connection that owns it: this one.
+        // session_ and xml_ are only replaced by the connection that owns them: this one.
         case MessageType::Read: {
             const std::uint64_t address = reader.u64();
             const std::size_t size = reader.u32();
             if (size > kMaxRegisterAccess) throw Error(ErrorCode::InvalidAddress, "too long");
+            if (address >= reg::kRemoteXmlBase) {
+                const std::uint64_t offset = address - reg::kRemoteXmlBase;
+                if (offset > xml_.size() || size > xml_.size() - offset)
+                    throw Error(ErrorCode::InvalidAddress, "read beyond the XML description");
+                const auto begin = xml_.begin() + static_cast<std::ptrdiff_t>(offset);
+                return Bytes(begin, begin + static_cast<std::ptrdiff_t>(size));
+            }
             Bytes data(size);
             session_->readRegisters(address, data.data(), size);
             return data;
@@ -144,6 +153,8 @@ Bytes DeviceServer::handle(MessageType type, const Bytes& payload, bool& isOwner
         case MessageType::Write: {
             const std::uint64_t address = reader.u64();
             const std::size_t size = reader.left();
+            if (address >= reg::kRemoteXmlBase)
+                throw Error(ErrorCode::AccessDenied, "the XML area is read-only");
             session_->writeRegisters(address, reader.take(size), size);
             return {};
         }
@@ -159,7 +170,11 @@ std::uint64_t DeviceServer::openSession() {
     std::lock_guard<std::mutex> lock(mutex_);
     if (session_) throw Error(ErrorCode::Busy, "the camera is already open");
     const std::uint64_t token = newToken();
-    session_ = backend_->open(descriptor_.id);
+    std::shared_ptr<IDeviceSession> session = backend_->open(descriptor_.id);
+    std::string xml = session->xml();
+    if (xml.size() > kMaxXmlSize) throw Error(ErrorCode::InvalidValue, "the XML is too large");
+    session_ = std::move(session);
+    xml_ = std::move(xml);
     token_ = token;
     return token;
 }

@@ -47,11 +47,11 @@ public:
     virtual void write(std::uint64_t address, const void* src, std::size_t size) = 0;
 
 protected:
-    Port(PortInfo info, const EmbeddedXml& xml) : info_(std::move(info)), xml_(xml) {}
+    Port(PortInfo info, XmlFile xml) : info_(std::move(info)), xml_(std::move(xml)) {}
     virtual bool writable() const { return true; }
 
     const PortInfo info_;
-    const EmbeddedXml& xml_;
+    const XmlFile xml_;
 };
 
 // Port of a local module, backed by a RegisterMap. `mutex_` protects the module

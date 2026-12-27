@@ -51,6 +51,7 @@ private:
     std::mutex mutex_;  // protects the fields below
     std::condition_variable streamEnded_;
     std::shared_ptr<IDeviceSession> session_;
+    std::string xml_;  // of session_
     std::uint64_t token_ = 0;         // 0: no session, or the session is closing
     Socket* streamSocket_ = nullptr;  // connection receiving the frames, if any
 

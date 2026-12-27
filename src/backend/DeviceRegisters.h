@@ -4,8 +4,8 @@
 #include <cstdint>
 
 // Register map of the remote device, little endian. It is our own layout and
-// must match xml/remote_device.xml. Addresses from kRemoteXmlBase upwards are
-// not forwarded to the device: the producer serves its embedded XML there.
+// must match xml/remote_device.xml. Addresses from kRemoteXmlBase upwards are not
+// registers: the XML of the camera is there, or that file if it has none.
 namespace rgbd::reg {
 
 constexpr std::uint64_t kVendorName = 0x0100;    // string[64]

@@ -6,6 +6,7 @@
 #include <optional>
 #include <thread>
 
+#include "backend/DeviceRegisters.h"
 #include "common/Error.h"
 #include "net/JpegDecoder.h"
 #include "net/Protocol.h"
@@ -51,8 +52,19 @@ public:
         if (hello(control_, kReplyTimeout).id != deviceId)
             throw Error(ErrorCode::NotFound, "another camera answers at the address of " + deviceId);
         const Bytes reply = request(control_, MessageType::Open, {}, kReplyTimeout);
-        token_ = Reader(reply).u64();
+        Reader reader(reply);
+        token_ = reader.u64();
+        const std::size_t size = reader.u32();
+        if (size > kMaxXmlSize) throw Error(ErrorCode::Io, "the XML of the camera is too large");
+        xml_.resize(size);
+        for (std::size_t done = 0; done < size;) {
+            const std::size_t count = std::min(size - done, net::kMaxRegisterAccess);
+            readRegisters(reg::kRemoteXmlBase + done, &xml_[done], count);
+            done += count;
+        }
     }
+
+    std::string xml() override { return xml_; }
 
     ~NetworkSession() override {
         // Waits for the reply, so that the camera can be opened again at once.
@@ -157,6 +169,7 @@ private:
     std::mutex mutex_;  // protects control_
     Socket control_;
     std::uint64_t token_ = 0;
+    std::string xml_;
     // Used only by the acquisition thread, or while it is not running.
     Socket stream_;
     std::size_t left_ = 0;  // bytes of the current frame still to be received

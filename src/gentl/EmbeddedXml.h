@@ -4,11 +4,26 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <string>
 
 namespace rgbd {
 
 struct EmbeddedXml {
     const char* fileName;
+    const std::uint8_t* data;
+    std::size_t size;
+    std::array<std::uint8_t, 20> sha1;
+};
+
+// A description in memory: one of those below, or that of a camera.
+struct XmlFile {
+    XmlFile(const EmbeddedXml& xml)
+        : fileName(xml.fileName), data(xml.data), size(xml.size), sha1(xml.sha1) {}
+    explicit XmlFile(std::string text);
+
+    std::shared_ptr<const std::string> text;  // null if embedded
+    std::string fileName;
     const std::uint8_t* data;
     std::size_t size;
     std::array<std::uint8_t, 20> sha1;

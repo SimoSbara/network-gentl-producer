@@ -10,6 +10,8 @@
 
 namespace rgbd {
 
+constexpr std::size_t kMaxXmlSize = 4 * 1024 * 1024;
+
 struct DeviceDescriptor {
     std::string id;
     std::string vendor;
@@ -51,6 +53,10 @@ struct FrameInfo {
 class IDeviceSession {
 public:
     virtual ~IDeviceSession() = default;
+
+    // GenICam XML description of the registers, at most kMaxXmlSize bytes. If it
+    // is empty the producer uses xml/remote_device.xml. It never changes.
+    virtual std::string xml() { return {}; }
 
     virtual void readRegisters(std::uint64_t address, void* dst, std::size_t size) = 0;
     virtual void writeRegisters(std::uint64_t address, const void* src, std::size_t size) = 0;

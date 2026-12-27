@@ -14,11 +14,20 @@ using namespace GenTL;
 
 static_assert(Port::kXmlAddress == reg::kRemoteXmlBase, "the XML must not hide device registers");
 
+namespace {
+
+XmlFile remoteXml(IDeviceSession& session) {
+    std::string xml = session.xml();
+    return xml.empty() ? XmlFile(k_remote_device_xml) : XmlFile(std::move(xml));
+}
+
+}  // namespace
+
 RemoteDevicePort::RemoteDevicePort(const DeviceDescriptor& descriptor,
                                    std::shared_ptr<IDeviceSession> session, bool readOnly)
     : Port({descriptor.id, descriptor.vendor, descriptor.model, descriptor.version,
             TLRemoteDeviceModuleName, "Device"},
-           k_remote_device_xml),
+           remoteXml(*session)),
       session_(std::move(session)),
       readOnly_(readOnly) {}
 

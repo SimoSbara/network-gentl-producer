@@ -1,4 +1,4 @@
-# Camera protocol, version 2
+# Camera protocol, version 3
 
 Protocol between the producer (client) and the camera (server), designed for
 this project. The camera listens on one TCP port, 48210 by default.
@@ -39,7 +39,7 @@ meaning, except in the reply to `Hello`.
 | Type | Name | Connection | Request payload | Reply payload |
 |---|---|---|---|---|
 | 1 | `Hello` | both | u32 protocol version | see below |
-| 2 | `Open` | control | none | u64 token, not 0 |
+| 2 | `Open` | control | none | u64 token, not 0, then u32 size of the XML |
 | 3 | `Read` | control | u64 address, u32 size | the bytes read |
 | 4 | `Write` | control | u64 address, then the bytes | none |
 | 5 | `Close` | control | none | none |
@@ -49,6 +49,13 @@ meaning, except in the reply to `Hello`.
 `Hello` is always the first message of a connection. It does not need `Open`,
 so it is also how a client discovers the camera. `Read` and `Write` transfer at
 most 32768 bytes; the register map is in `src/backend/DeviceRegisters.h`.
+
+A camera describes its registers with a GenICam XML, not compressed and at most
+4 MiB. The client reads it from address 0x10000000, where no register can be. If
+the size in the reply to `Open` is 0, the client uses `xml/remote_device.xml`
+instead: the camera must then have exactly those registers. `PayloadSize`, u32 at
+0x1010, is needed in any case: the client allocates the frames with it.
+
 A second `Attach` with the same token replaces the previous stream connection.
 
 ### Reply to `Hello`

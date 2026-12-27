@@ -2,10 +2,25 @@
 #include "gentl/Port.h"
 
 #include <cstdio>
+#include <utility>
+
+#include "common/Sha1.h"
 
 namespace rgbd {
 
 using namespace GenTL;
+
+// Applications can cache the files by name: cameras with another XML need another name.
+XmlFile::XmlFile(std::string xml)
+    : text(std::make_shared<const std::string>(std::move(xml))),
+      data(reinterpret_cast<const std::uint8_t*>(text->data())),
+      size(text->size()),
+      sha1(rgbd::sha1(data, size)) {
+    char name[32];
+    std::snprintf(name, sizeof(name), "camera_%02x%02x%02x%02x.xml", sha1[0], sha1[1], sha1[2],
+                  sha1[3]);
+    fileName = name;
+}
 
 void Port::getPortInfo(PORT_INFO_CMD cmd, const InfoOut& out) const {
     switch (cmd) {

@@ -42,9 +42,10 @@ the application, for example `192.168.1.50` or `192.168.1.50:48210,[fe80::1]`.
 The default port is 48210. Prefer numeric addresses: resolving a name can take
 longer than the timeout of the application.
 
-To try it without hardware, `rgbd_sim_server [--jpeg] [address] [port]`
+To try it without hardware, `rgbd_sim_server [--jpeg] [--xml FILE] [address] [port]`
 publishes the simulated camera; it listens on 127.0.0.1 unless told otherwise.
-With `--jpeg` it sends the colour images compressed. The
+With `--jpeg` it sends the colour images compressed, with `--xml` its own
+description. The
 [protocol](docs/protocol.md) has no access control: use it on a trusted network.
 
 If the connection is lost, waiting for a frame fails with `GC_ERR_IO`. Close the
@@ -70,7 +71,8 @@ The Harvester tests use the most recently built `.cti`, or the one set in
   any `IDeviceBackend`.
 - `src/gentl`: GenTL modules and C API (`Exports.cpp`).
 - `xml`: GenICam descriptions, embedded in the `.cti` at build time. Their
-  addresses must match the ones registered in the sources.
+  addresses must match the ones registered in the sources. `remote_device.xml` is
+  only for the cameras that do not send their own.
 
 ## Licensing
 

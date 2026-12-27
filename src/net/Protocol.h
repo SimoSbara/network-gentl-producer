@@ -13,7 +13,7 @@
 // Our own protocol between the producer and the camera: see docs/protocol.md.
 namespace rgbd::net {
 
-constexpr std::uint32_t kProtocolVersion = 2;
+constexpr std::uint32_t kProtocolVersion = 3;
 constexpr std::uint16_t kDefaultPort = 48210;
 constexpr std::size_t kHeaderSize = 12;
 constexpr std::size_t kFrameHeaderSize = 32;
