@@ -1,20 +1,20 @@
 # rgbd-gentl-producer
 
-GenTL 1.6 producer (`.cti`) in C++17 for a networked 3D camera (Kinect v2).
-It connects to the cameras over TCP; without any configured address it exposes a
-**simulated** one. A camera streams one component at a time, chosen with
-`ComponentSelector` while the acquisition is stopped:
+GenTL 1.6 producer (`.cti`) in C++17 for network cameras of any kind. It connects to
+them over TCP, with its own [protocol](docs/protocol.md); without any configured
+address it exposes a **simulated** one.
 
-| Component | Pixel format | Size |
-|---|---|---|
-| `Range` (default) | `Coord3D_C16`, millimetres, 0 = invalid | 512x424 |
-| `Infrared` | `Mono16` | 512x424 |
-| `Intensity` | `RGB8` | 960x540, or that of the camera |
+```
+sensor --> server of the camera --TCP--> rgbd_gentl_producer.cti --> GenICam application
+```
 
-`AcquisitionFrameRate` goes from 1 to 30 Hz. Depth values outside
-`DepthRangeMin`..`DepthRangeMax` (custom features, 0 to 8000 mm) are set to 0.
+The producer knows nothing about the features of a camera. The server describes
+them with its own GenICam XML, or sends none and has only the standard ones of
+`xml/remote_device.xml`: identity, size and format of the image, start and stop.
+[kinect-gentl](https://github.com/SimoSbara/kinect-gentl), for the Xbox Kinect v2,
+is an example with its own XML.
 
-A camera can send its colour images as JPEG, to use less bandwidth: the producer
+A camera can send `RGB8` images as JPEG, to use less bandwidth: the producer
 decodes them, and the application always receives `RGB8`.
 
 ## Building
@@ -44,7 +44,7 @@ longer than the timeout of the application.
 
 To try it without hardware, `rgbd_sim_server [--jpeg] [--xml FILE] [address] [port]`
 publishes the simulated camera; it listens on 127.0.0.1 unless told otherwise.
-With `--jpeg` it sends the colour images compressed, with `--xml` its own
+With `--jpeg` it sends the images compressed, with `--xml` its own
 description. The
 [protocol](docs/protocol.md) has no access control: use it on a trusted network.
 
@@ -68,7 +68,7 @@ The Harvester tests use the most recently built `.cti`, or the one set in
 - `src/backend`: `IDeviceBackend` (discovery, opening), `IDeviceSession`
   (registers, stream, frames), `SimulatedBackend` and `NetworkBackend`.
 - `src/net`: sockets, protocol and `DeviceServer`, the camera side. It publishes
-  any `IDeviceBackend`.
+  any `IDeviceBackend`: write one to support another camera.
 - `src/gentl`: GenTL modules and C API (`Exports.cpp`).
 - `xml`: GenICam descriptions, embedded in the `.cti` at build time. Their
   addresses must match the ones registered in the sources. `remote_device.xml` is

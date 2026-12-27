@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- Register addresses: src/backend/DeviceRegisters.h -->
-<RegisterDescription ModelName="KinectV2" VendorName="RgbdGenTL" ToolTip="Kinect v2 network camera" StandardNameSpace="None" SchemaMajorVersion="1" SchemaMinorVersion="1" SchemaSubMinorVersion="0" MajorVersion="1" MinorVersion="0" SubMinorVersion="0" ProductGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F0A05" VersionGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F1A05" xmlns="http://www.genicam.org/GenApi/Version_1_1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.genicam.org/GenApi/Version_1_1 http://www.genicam.org/GenApi/GenApiSchema_Version_1_1.xsd">
+<RegisterDescription ModelName="Camera" VendorName="RgbdGenTL" ToolTip="Network camera without its own XML" StandardNameSpace="None" SchemaMajorVersion="1" SchemaMinorVersion="1" SchemaSubMinorVersion="0" MajorVersion="1" MinorVersion="0" SubMinorVersion="0" ProductGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F0A06" VersionGuid="4F0C6B1E-6E0B-4B0B-9A35-6B8B3B1F1A06" xmlns="http://www.genicam.org/GenApi/Version_1_1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.genicam.org/GenApi/Version_1_1 http://www.genicam.org/GenApi/GenApiSchema_Version_1_1.xsd">
   <Category Name="Root" NameSpace="Standard">
     <Visibility>Beginner</Visibility>
     <pFeature>DeviceControl</pFeature>
     <pFeature>ImageFormatControl</pFeature>
     <pFeature>AcquisitionControl</pFeature>
-    <pFeature>Scan3dControl</pFeature>
     <pFeature>TransportLayerControl</pFeature>
   </Category>
   <Category Name="DeviceControl" NameSpace="Standard">
@@ -27,8 +26,6 @@
   <Category Name="ImageFormatControl" NameSpace="Standard">
     <DisplayName>Image Format Control</DisplayName>
     <Visibility>Beginner</Visibility>
-    <pFeature>ComponentSelector</pFeature>
-    <pFeature>ComponentEnable</pFeature>
     <pFeature>PixelFormat</pFeature>
     <pFeature>Width</pFeature>
     <pFeature>Height</pFeature>
@@ -43,20 +40,6 @@
     <pFeature>AcquisitionMode</pFeature>
     <pFeature>AcquisitionStart</pFeature>
     <pFeature>AcquisitionStop</pFeature>
-    <pFeature>AcquisitionFrameRate</pFeature>
-  </Category>
-  <Category Name="Scan3dControl" NameSpace="Standard">
-    <DisplayName>Scan 3d Control</DisplayName>
-    <Visibility>Expert</Visibility>
-    <pFeature>Scan3dDistanceUnit</pFeature>
-    <pFeature>Scan3dOutputMode</pFeature>
-    <pFeature>Scan3dCoordinateSelector</pFeature>
-    <pFeature>Scan3dCoordinateScale</pFeature>
-    <pFeature>Scan3dCoordinateOffset</pFeature>
-    <pFeature>Scan3dInvalidDataFlag</pFeature>
-    <pFeature>Scan3dInvalidDataValue</pFeature>
-    <pFeature>DepthRangeMin</pFeature>
-    <pFeature>DepthRangeMax</pFeature>
   </Category>
   <Category Name="TransportLayerControl" NameSpace="Standard">
     <DisplayName>Transport Layer Control</DisplayName>
@@ -149,53 +132,46 @@
     <ImposedAccessMode>RO</ImposedAccessMode>
     <Value>0</Value>
   </Integer>
-  <Enumeration Name="ComponentSelector" NameSpace="Standard">
-    <ToolTip>Selects the component streamed by the device.</ToolTip>
-    <DisplayName>Component Selector</DisplayName>
-    <Visibility>Beginner</Visibility>
-    <pIsLocked>TLParamsLocked</pIsLocked>
-    <ImposedAccessMode>RW</ImposedAccessMode>
-    <EnumEntry Name="Intensity" NameSpace="Standard">
-      <Value>0</Value>
-    </EnumEntry>
-    <EnumEntry Name="Infrared" NameSpace="Standard">
-      <Value>1</Value>
-    </EnumEntry>
-    <EnumEntry Name="Range" NameSpace="Standard">
-      <Value>3</Value>
-    </EnumEntry>
-    <pValue>ComponentSelectorReg</pValue>
-    <pSelected>ComponentEnable</pSelected>
-  </Enumeration>
-  <IntReg Name="ComponentSelectorReg" NameSpace="Custom">
-    <Visibility>Invisible</Visibility>
-    <Address>0x1000</Address>
-    <Length>4</Length>
-    <AccessMode>RW</AccessMode>
-    <pPort>Device</pPort>
-    <Sign>Unsigned</Sign>
-    <Endianess>LittleEndian</Endianess>
-  </IntReg>
-<Boolean Name="ComponentEnable" NameSpace="Standard">
-  <ToolTip>The selected component is always the one being streamed.</ToolTip>
-  <DisplayName>Component Enable</DisplayName>
-  <Visibility>Beginner</Visibility>
-  <ImposedAccessMode>RO</ImposedAccessMode>
-  <Value>true</Value>
-</Boolean>
   <Enumeration Name="PixelFormat" NameSpace="Standard">
     <ToolTip>Format of the pixels.</ToolTip>
     <DisplayName>Pixel Format</DisplayName>
     <Visibility>Beginner</Visibility>
     <ImposedAccessMode>RO</ImposedAccessMode>
+    <EnumEntry Name="Mono8" NameSpace="Standard">
+      <Value>17301505</Value>
+    </EnumEntry>
+    <EnumEntry Name="Mono10" NameSpace="Standard">
+      <Value>17825795</Value>
+    </EnumEntry>
+    <EnumEntry Name="Mono12" NameSpace="Standard">
+      <Value>17825797</Value>
+    </EnumEntry>
     <EnumEntry Name="Mono16" NameSpace="Standard">
       <Value>17825799</Value>
+    </EnumEntry>
+    <EnumEntry Name="BayerGR8" NameSpace="Standard">
+      <Value>17301512</Value>
+    </EnumEntry>
+    <EnumEntry Name="BayerRG8" NameSpace="Standard">
+      <Value>17301513</Value>
+    </EnumEntry>
+    <EnumEntry Name="BayerGB8" NameSpace="Standard">
+      <Value>17301514</Value>
+    </EnumEntry>
+    <EnumEntry Name="BayerBG8" NameSpace="Standard">
+      <Value>17301515</Value>
     </EnumEntry>
     <EnumEntry Name="RGB8" NameSpace="Standard">
       <Value>35127316</Value>
     </EnumEntry>
-    <EnumEntry Name="Coord3D_C16" NameSpace="Standard">
-      <Value>17825976</Value>
+    <EnumEntry Name="BGR8" NameSpace="Standard">
+      <Value>35127317</Value>
+    </EnumEntry>
+    <EnumEntry Name="YUV422_8" NameSpace="Standard">
+      <Value>34603058</Value>
+    </EnumEntry>
+    <EnumEntry Name="YCbCr422_8" NameSpace="Standard">
+      <Value>34603067</Value>
     </EnumEntry>
     <pValue>PixelFormatReg</pValue>
   </Enumeration>
@@ -205,7 +181,6 @@
     <Length>4</Length>
     <AccessMode>RO</AccessMode>
     <pPort>Device</pPort>
-    <pInvalidator>ComponentSelectorReg</pInvalidator>
     <Sign>Unsigned</Sign>
     <Endianess>LittleEndian</Endianess>
   </IntReg>
@@ -222,7 +197,6 @@
     <Length>4</Length>
     <AccessMode>RO</AccessMode>
     <pPort>Device</pPort>
-    <pInvalidator>ComponentSelectorReg</pInvalidator>
     <Sign>Unsigned</Sign>
     <Endianess>LittleEndian</Endianess>
   </IntReg>
@@ -239,7 +213,6 @@
     <Length>4</Length>
     <AccessMode>RO</AccessMode>
     <pPort>Device</pPort>
-    <pInvalidator>ComponentSelectorReg</pInvalidator>
     <Sign>Unsigned</Sign>
     <Endianess>LittleEndian</Endianess>
   </IntReg>
@@ -315,130 +288,6 @@
     <Sign>Unsigned</Sign>
     <Endianess>LittleEndian</Endianess>
   </IntReg>
-<Converter Name="AcquisitionFrameRate" NameSpace="Standard">
-  <ToolTip>Frame rate, in Hz.</ToolTip>
-  <DisplayName>Acquisition Frame Rate</DisplayName>
-  <Visibility>Beginner</Visibility>
-  <ImposedAccessMode>RW</ImposedAccessMode>
-  <FormulaTo>ROUND(FROM * 1000, 0)</FormulaTo>
-  <FormulaFrom>TO / 1000.0</FormulaFrom>
-  <pValue>AcquisitionFrameRateMilliHz</pValue>
-  <Unit>Hz</Unit>
-  <Slope>Increasing</Slope>
-</Converter>
-  <Integer Name="AcquisitionFrameRateMilliHz" NameSpace="Custom">
-    <Visibility>Invisible</Visibility>
-    <pValue>AcquisitionFrameRateReg</pValue>
-    <Min>1000</Min>
-    <Max>30000</Max>
-  </Integer>
-  <IntReg Name="AcquisitionFrameRateReg" NameSpace="Custom">
-    <Visibility>Invisible</Visibility>
-    <Address>0x200C</Address>
-    <Length>4</Length>
-    <AccessMode>RW</AccessMode>
-    <pPort>Device</pPort>
-    <Sign>Unsigned</Sign>
-    <Endianess>LittleEndian</Endianess>
-  </IntReg>
-  <Enumeration Name="Scan3dDistanceUnit" NameSpace="Standard">
-    <ToolTip>Unit of the distance data.</ToolTip>
-    <DisplayName>Scan 3d Distance Unit</DisplayName>
-    <Visibility>Expert</Visibility>
-    <ImposedAccessMode>RO</ImposedAccessMode>
-    <EnumEntry Name="Millimeter" NameSpace="Standard">
-      <Value>0</Value>
-    </EnumEntry>
-    <Value>0</Value>
-  </Enumeration>
-  <Enumeration Name="Scan3dOutputMode" NameSpace="Standard">
-    <ToolTip>Organization of the 3D data: depth along the optical axis.</ToolTip>
-    <DisplayName>Scan 3d Output Mode</DisplayName>
-    <Visibility>Expert</Visibility>
-    <ImposedAccessMode>RO</ImposedAccessMode>
-    <EnumEntry Name="ProjectedC" NameSpace="Standard">
-      <Value>11</Value>
-    </EnumEntry>
-    <Value>11</Value>
-  </Enumeration>
-  <Enumeration Name="Scan3dCoordinateSelector" NameSpace="Standard">
-    <ToolTip>Selects a coordinate.</ToolTip>
-    <DisplayName>Scan 3d Coordinate Selector</DisplayName>
-    <Visibility>Expert</Visibility>
-    <ImposedAccessMode>RO</ImposedAccessMode>
-    <EnumEntry Name="CoordinateC" NameSpace="Standard">
-      <Value>2</Value>
-    </EnumEntry>
-    <Value>2</Value>
-    <pSelected>Scan3dCoordinateScale</pSelected>
-    <pSelected>Scan3dCoordinateOffset</pSelected>
-    <pSelected>Scan3dInvalidDataFlag</pSelected>
-    <pSelected>Scan3dInvalidDataValue</pSelected>
-  </Enumeration>
-  <Float Name="Scan3dCoordinateScale" NameSpace="Standard">
-    <ToolTip>Scale from pixel value to distance.</ToolTip>
-    <DisplayName>Scan 3d Coordinate Scale</DisplayName>
-    <Visibility>Expert</Visibility>
-    <ImposedAccessMode>RO</ImposedAccessMode>
-    <Value>1.0</Value>
-  </Float>
-  <Float Name="Scan3dCoordinateOffset" NameSpace="Standard">
-    <ToolTip>Offset from pixel value to distance.</ToolTip>
-    <DisplayName>Scan 3d Coordinate Offset</DisplayName>
-    <Visibility>Expert</Visibility>
-    <ImposedAccessMode>RO</ImposedAccessMode>
-    <Value>0.0</Value>
-  </Float>
-<Boolean Name="Scan3dInvalidDataFlag" NameSpace="Standard">
-  <ToolTip>Invalid pixels are marked with Scan3dInvalidDataValue.</ToolTip>
-  <DisplayName>Scan 3d Invalid Data Flag</DisplayName>
-  <Visibility>Expert</Visibility>
-  <ImposedAccessMode>RO</ImposedAccessMode>
-  <Value>true</Value>
-</Boolean>
-  <Float Name="Scan3dInvalidDataValue" NameSpace="Standard">
-    <ToolTip>Value of the invalid pixels.</ToolTip>
-    <DisplayName>Scan 3d Invalid Data Value</DisplayName>
-    <Visibility>Expert</Visibility>
-    <ImposedAccessMode>RO</ImposedAccessMode>
-    <Value>0.0</Value>
-  </Float>
-  <Integer Name="DepthRangeMin" NameSpace="Custom">
-    <ToolTip>Minimum distance. Pixels out of range are set to Scan3dInvalidDataValue.</ToolTip>
-    <DisplayName>Depth Range Min</DisplayName>
-    <Visibility>Beginner</Visibility>
-    <pValue>DepthRangeMinReg</pValue>
-    <Min>0</Min>
-    <pMax>DepthRangeMaxReg</pMax>
-    <Unit>mm</Unit>
-  </Integer>
-  <IntReg Name="DepthRangeMinReg" NameSpace="Custom">
-    <Visibility>Invisible</Visibility>
-    <Address>0x1014</Address>
-    <Length>4</Length>
-    <AccessMode>RW</AccessMode>
-    <pPort>Device</pPort>
-    <Sign>Unsigned</Sign>
-    <Endianess>LittleEndian</Endianess>
-  </IntReg>
-  <Integer Name="DepthRangeMax" NameSpace="Custom">
-    <ToolTip>Maximum distance. Pixels out of range are set to Scan3dInvalidDataValue.</ToolTip>
-    <DisplayName>Depth Range Max</DisplayName>
-    <Visibility>Beginner</Visibility>
-    <pValue>DepthRangeMaxReg</pValue>
-    <pMin>DepthRangeMinReg</pMin>
-    <Max>8000</Max>
-    <Unit>mm</Unit>
-  </Integer>
-  <IntReg Name="DepthRangeMaxReg" NameSpace="Custom">
-    <Visibility>Invisible</Visibility>
-    <Address>0x1018</Address>
-    <Length>4</Length>
-    <AccessMode>RW</AccessMode>
-    <pPort>Device</pPort>
-    <Sign>Unsigned</Sign>
-    <Endianess>LittleEndian</Endianess>
-  </IntReg>
   <Integer Name="PayloadSize" NameSpace="Standard">
     <ToolTip>Size of a frame, in bytes.</ToolTip>
     <DisplayName>Payload Size</DisplayName>
@@ -453,7 +302,6 @@
     <Length>4</Length>
     <AccessMode>RO</AccessMode>
     <pPort>Device</pPort>
-    <pInvalidator>ComponentSelectorReg</pInvalidator>
     <Sign>Unsigned</Sign>
     <Endianess>LittleEndian</Endianess>
   </IntReg>

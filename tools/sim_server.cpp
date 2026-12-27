@@ -2,7 +2,7 @@
 //
 // Publishes the simulated camera over TCP, to try the network backend without
 // hardware:  rgbd_sim_server [--jpeg] [--xml FILE] [address] [port]
-// With --jpeg the colour images are sent as a Kinect does: JPEG and mirrored.
+// With --jpeg the images are sent compressed and mirrored, as some cameras do.
 // With --xml it describes itself with that file, instead of the one of the producer.
 #include <algorithm>
 #include <chrono>

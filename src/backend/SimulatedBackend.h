@@ -5,7 +5,8 @@
 
 namespace rgbd {
 
-// One virtual camera producing synthetic depth, infrared or colour frames.
+// One virtual camera producing synthetic RGB8 images at 30 Hz. It has only the
+// features of xml/remote_device.xml.
 class SimulatedBackend : public IDeviceBackend {
 public:
     std::vector<DeviceDescriptor> discover(std::chrono::milliseconds timeout) override;

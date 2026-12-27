@@ -92,14 +92,10 @@ void resolveAll() {
     GENTL_FUNCTIONS(RESOLVE)
 }
 
-constexpr std::size_t kPayload = 512 * 424 * 2;
+constexpr std::size_t kPayload = 960 * 540 * 3;
 constexpr std::uint64_t kAcquisitionStart = 0x2000;
 constexpr std::uint64_t kAcquisitionStop = 0x2004;
 constexpr std::uint64_t kTLParamsLocked = 0x2008;
-constexpr std::uint64_t kFrameRate = 0x200C;
-constexpr std::uint64_t kComponentSelector = 0x1000;
-constexpr std::uint64_t kDepthRangeMin = 0x1014;
-constexpr std::uint64_t kDepthRangeMax = 0x1018;
 
 struct Session {
     TL_HANDLE tl = nullptr;
@@ -230,36 +226,17 @@ void testHandlesAndPorts() {
         }
 
         CHECK_EQ(s.writeRemote(0x1008, 640), GC_ERR_ACCESS_DENIED);   // Width is read-only
-        CHECK_EQ(s.writeRemote(0x1000, 99), GC_ERR_INVALID_VALUE);    // unknown component
+        CHECK_EQ(s.writeRemote(kTLParamsLocked, 2), GC_ERR_INVALID_VALUE);
         std::uint32_t width = 0, height = 0, dummy = 0;
         PORT_REGISTER_STACK_ENTRY entries[] = {{0x1008, &width, 4}, {0x100C, &height, 4}, {0x0, &dummy, 4}};
         std::size_t count = 2;
         OK(gc.GCReadPortStacked(s.remote, entries, &count));
-        CHECK(width == 512 && height == 424);
+        CHECK(width == 960 && height == 540);
         count = 3;
         CHECK_EQ(gc.GCReadPortStacked(s.remote, entries, &count), GC_ERR_INVALID_ADDRESS);
         CHECK_EQ(count, 2);
 
-        // Components: the payload follows the selector, which locks while acquiring.
-        const std::size_t payloads[] = {960 * 540 * 3, kPayload, 0, kPayload};
-        for (std::uint32_t component : {0u, 1u, 3u}) {
-            OK(s.writeRemote(kComponentSelector, component));
-            CHECK_EQ(s.streamInfo<std::size_t>(STREAM_INFO_PAYLOAD_SIZE), payloads[component]);
-        }
-        CHECK_EQ(s.writeRemote(kComponentSelector, 2), GC_ERR_INVALID_VALUE);  // Ultraviolet
-        OK(s.writeRemote(kAcquisitionStart, 1));
-        CHECK_EQ(s.writeRemote(kComponentSelector, 1), GC_ERR_ACCESS_DENIED);
-        OK(s.writeRemote(kAcquisitionStop, 1));
-        OK(s.writeRemote(kTLParamsLocked, 1));
-        CHECK_EQ(s.writeRemote(kComponentSelector, 1), GC_ERR_ACCESS_DENIED);
-        OK(s.writeRemote(kTLParamsLocked, 0));
-
-        // The device checks the limits by itself, whatever the consumer does.
-        CHECK_EQ(s.writeRemote(kDepthRangeMin, 8001), GC_ERR_INVALID_VALUE);
-        CHECK_EQ(s.writeRemote(kDepthRangeMax, 8001), GC_ERR_INVALID_VALUE);
-        CHECK_EQ(s.writeRemote(kDepthRangeMax, 499), GC_ERR_INVALID_VALUE);
-        CHECK_EQ(s.writeRemote(kFrameRate, 0), GC_ERR_INVALID_VALUE);
-        CHECK_EQ(s.writeRemote(kFrameRate, 30001), GC_ERR_INVALID_VALUE);
+        CHECK_EQ(s.streamInfo<std::size_t>(STREAM_INFO_PAYLOAD_SIZE), kPayload);
 
         // Closing the system closes everything below it.
         OK(gc.TLClose(s.tl));
@@ -312,11 +289,11 @@ void testAcquisition() {
         CHECK(!s.bufferInfo<bool8_t>(data.BufferHandle, BUFFER_INFO_IS_QUEUED));
         CHECK(!s.bufferInfo<bool8_t>(data.BufferHandle, BUFFER_INFO_IS_INCOMPLETE));
         CHECK_EQ(s.bufferInfo<std::size_t>(data.BufferHandle, BUFFER_INFO_SIZE_FILLED), kPayload);
-        CHECK_EQ(s.bufferInfo<std::uint64_t>(data.BufferHandle, BUFFER_INFO_PIXELFORMAT), 0x011000B8);
+        CHECK_EQ(s.bufferInfo<std::uint64_t>(data.BufferHandle, BUFFER_INFO_PIXELFORMAT), 0x02180014);
         const auto id = s.bufferInfo<std::uint64_t>(data.BufferHandle, BUFFER_INFO_FRAMEID);
         CHECK(i == 0 || id > lastId);
         lastId = id;
-        CHECK((*block)[0] == 0 && (*block)[2 * 100] != 0);  // invalid band, then depth
+        CHECK((*block)[0] == 0 && (*block)[2 * 100] != 0);  // the gradient
         std::uint32_t parts = 0;
         CHECK_EQ(gc.DSGetNumBufferParts(s.stream, data.BufferHandle, &parts), GC_ERR_NO_DATA);
 
@@ -325,7 +302,7 @@ void testAcquisition() {
         DS_BUFFER_INFO_STACKED stacked[2] = {{BUFFER_INFO_WIDTH, 0, &w, sizeof(w), 0},
                                              {BUFFER_INFO_FILENAME, 0, &bad, sizeof(bad), 0}};
         OK(gc.DSGetBufferInfoStacked(s.stream, data.BufferHandle, stacked, 2));
-        CHECK_EQ(w, 512);
+        CHECK_EQ(w, 960);
         CHECK_EQ(stacked[0].iResult, GC_ERR_SUCCESS);
         CHECK_EQ(stacked[1].iResult, GC_ERR_NOT_AVAILABLE);
         OK(gc.DSQueueBuffer(s.stream, data.BufferHandle));

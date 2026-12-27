@@ -48,7 +48,7 @@ meaning, except in the reply to `Hello`.
 
 `Hello` is always the first message of a connection. It does not need `Open`,
 so it is also how a client discovers the camera. `Read` and `Write` transfer at
-most 32768 bytes; the register map is in `src/backend/DeviceRegisters.h`.
+most 32768 bytes; the standard registers are in `src/backend/DeviceRegisters.h`.
 
 A camera describes its registers with a GenICam XML, not compressed and at most
 4 MiB. The client reads it from address 0x10000000, where no register can be. If

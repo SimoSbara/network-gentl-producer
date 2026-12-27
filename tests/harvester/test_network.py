@@ -20,6 +20,7 @@ from test_producer import check_sequence, expected_image, fetch_checked
 
 HELLO, OPEN, READ, WRITE, CLOSE, ATTACH, FRAME = range(1, 8)
 OK, INVALID_ADDRESS, INVALID_VALUE, ACCESS_DENIED, BUSY, BAD_REQUEST, UNSUPPORTED = range(7)
+RGB8 = 0x02180014
 XML_BASE = 0x10000000
 VERSION = struct.pack("<I", 3)
 
@@ -79,10 +80,10 @@ def test_protocol(server):
         status, reply = ask(control, OPEN)
         assert (status, len(reply), reply[8:]) == (OK, 12, bytes(4))  # no XML
         token = reply[:8]
-        assert ask(control, READ, struct.pack("<QI", 0x1008, 8)) == (OK, struct.pack("<II", 512, 424))
+        assert ask(control, READ, struct.pack("<QI", 0x1008, 8)) == (OK, struct.pack("<II", 960, 540))
         assert ask(control, READ, struct.pack("<QI", 0, 4))[0] == INVALID_ADDRESS
         assert ask(control, READ, struct.pack("<QI", 0x1008, 1 << 31))[0] == INVALID_ADDRESS
-        assert ask(control, WRITE, struct.pack("<QI", 0x1000, 99))[0] == INVALID_VALUE
+        assert ask(control, WRITE, struct.pack("<QI", 0x2008, 2))[0] == INVALID_VALUE
         assert ask(control, WRITE, struct.pack("<QI", 0x1008, 1))[0] == ACCESS_DENIED
         assert ask(control, WRITE, b"short")[0] != OK
         assert ask(control, 99)[0] != OK
@@ -96,8 +97,8 @@ def test_protocol(server):
         assert ask(control, WRITE, struct.pack("<QI", 0x2000, 1))[0] == OK
         kind, _, frame = receive_message(stream)
         assert kind == FRAME
-        assert struct.unpack_from("<QQIIII", frame)[2:] == (0x011000B8, 512, 424, 0)
-        assert len(frame) == 32 + 512 * 424 * 2
+        assert struct.unpack_from("<QQIIII", frame)[2:] == (RGB8, 960, 540, 0)
+        assert len(frame) == 32 + 960 * 540 * 3
 
         # Closing the camera ends the stream, and the next client can open it.
         assert ask(control, CLOSE)[0] == OK
@@ -238,9 +239,6 @@ def fake_camera(first_frame=None, hello=None, payload=64, xml_size=0, xml=None):
         process.join()
 
 
-RGB8 = 0x02180014
-
-
 def frame(width, height, pixel_format=0x01100007, size=None, body=None, encoding=0, frame_id=1):
     size = width * height * 2 if size is None else size
     return message(FRAME, struct.pack("<QQIIII", frame_id, 1, pixel_format, width, height,
@@ -298,7 +296,6 @@ def jpeg_server(cti_path):
 
 def test_jpeg_colour(jpeg_server, open_harvester):
     ia = open_harvester(f"127.0.0.1:{jpeg_server.port}").create(0)
-    ia.remote_device.node_map.ComponentSelector.value = "Intensity"
     ia.start()
     for _ in range(20):
         with ia.fetch(timeout=3) as buffer:
@@ -306,13 +303,8 @@ def test_jpeg_colour(jpeg_server, open_harvester):
             assert component.data_format == "RGB8"
             assert (component.width, component.height) == (960, 540)
             image = component.data.reshape(540, 960, 3).astype(int)
-            expected = expected_image("Intensity", buffer.module.frame_id)
+            expected = expected_image(buffer.module.frame_id)
             assert np.abs(image - expected).mean() < 2  # a mirrored image is above 60
-    ia.stop()
-    # The other components are not compressed.
-    ia.remote_device.node_map.ComponentSelector.value = "Range"
-    ia.start()
-    fetch_checked(ia)
     ia.destroy()
 
 
@@ -320,7 +312,6 @@ def capture_jpeg(server):
     """The body of a colour frame, as it travels."""
     with connect(server) as control, connect(server) as stream:
         token = ask(control, OPEN)[1][:8]
-        assert ask(control, WRITE, struct.pack("<QI", 0x1000, 0))[0] == OK
         assert ask(stream, ATTACH, token)[0] == OK
         assert ask(control, WRITE, struct.pack("<QI", 0x2000, 1))[0] == OK
         _, _, data = receive_message(stream)
