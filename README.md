@@ -109,3 +109,7 @@ libjpeg-turbo is not included either; its
 are the IJG and the BSD 3-Clause ones. Whoever distributes a compiled `.cti` must
 follow them: this software is based in part on the work of the Independent JPEG
 Group.
+
+This project is not affiliated with, sponsored or endorsed by EMVA, Balluff or
+Microsoft. Their names and trademarks belong to their owners, and are used here only
+to say what the project works with.
